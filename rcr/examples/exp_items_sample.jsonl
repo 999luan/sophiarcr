@@ -1,0 +1,12 @@
+{"id": "s01", "question": "What is the chemical symbol for gold?", "answers": ["Au"], "kind": "qa"}
+{"id": "s02", "question": "Which planet has the most known moons as of 2024?", "answers": ["Saturn"], "kind": "qa"}
+{"id": "s03", "question": "Who wrote the novel 'One Hundred Years of Solitude'?", "answers": ["Gabriel Garcia Marquez", "Gabriel García Márquez", "Garcia Marquez", "García Márquez"], "kind": "qa"}
+{"id": "s04", "question": "What is the capital of Australia?", "answers": ["Canberra"], "kind": "qa"}
+{"id": "s05", "question": "In which year did the Berlin Wall fall?", "answers": ["1989"], "kind": "number"}
+{"id": "s06", "question": "What is the smallest prime number greater than 100?", "answers": ["101"], "kind": "number"}
+{"id": "s07", "question": "A shop sells pens at 3 for $2. How many dollars do 18 pens cost?", "answers": ["12"], "kind": "number"}
+{"id": "s08", "question": "Is the Great Wall of China visible to the naked eye from the Moon?", "answers": ["no"], "kind": "yesno"}
+{"id": "s09", "question": "Which element has atomic number 74?", "answers": ["Tungsten", "Wolfram"], "kind": "qa"}
+{"id": "s10", "question": "What is the longest river in South America?", "answers": ["Amazon", "Amazon River"], "kind": "qa"}
+{"id": "s11", "question": "Who was the first woman to win a Nobel Prize?", "answers": ["Marie Curie", "Curie"], "kind": "qa"}
+{"id": "s12", "question": "How many edges does a cube have?", "answers": ["12"], "kind": "number"}

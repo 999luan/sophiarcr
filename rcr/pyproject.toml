@@ -1,0 +1,35 @@
+[build-system]
+requires = ["hatchling>=1.24"]
+build-backend = "hatchling.build"
+
+[project]
+name = "sophiarcr"
+version = "0.1.0"
+description = "Recursive Cognitive Refinement: a metacognitive gate and refinement loop for LLM agents"
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.10"
+keywords = ["llm", "agents", "metacognition", "self-refinement", "semantic-entropy", "test-time-compute"]
+classifiers = [
+  "Development Status :: 3 - Alpha",
+  "Intended Audience :: Developers",
+  "Intended Audience :: Science/Research",
+  "Programming Language :: Python :: 3",
+  "Topic :: Scientific/Engineering :: Artificial Intelligence",
+]
+dependencies = []
+
+[project.optional-dependencies]
+nli = ["sentence-transformers>=3.0"]
+exp = ["sentence-transformers>=3.0", "datasets>=2.19"]
+dev = ["pytest>=8"]
+
+[project.scripts]
+rcr = "rcr.cli:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/rcr"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]

@@ -1,0 +1,278 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[brazil]{babel}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{float}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,fit}
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage[hidelinks]{hyperref}
+
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\setlist{itemsep=2pt,topsep=4pt}
+
+\title{\textbf{Controle inconsciente e recursão metacognitiva\\ em agentes de linguagem}\\[4pt]
+\large Testando propriedades indicadoras de consciência na arquitetura Sophia}
+\author{Luan Carlos da Mata Silva\\[2pt]\small Pesquisador independente}
+\date{Pré-projeto de pesquisa --- dezembro de 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+\noindent Uma hipótese recorrente em ciência cognitiva e em IA é que reproduzir processos cognitivos em uma hierarquia com laços de recorrência adequados traz ao sistema algumas das propriedades funcionais que as teorias científicas associam à consciência. Este projeto transforma essa hipótese em experimentos falsificáveis, usando como arcabouço a lista de \emph{propriedades indicadoras} de consciência derivada de teorias neurocientíficas por \citet{butlin2023consciousness}. Estudamos duas formas de organização da arquitetura \emph{Sophia}. Na primeira, o \emph{Refinamento Cognitivo Recursivo} (RCR), uma subcamada metacognitiva critica e reescreve repetidamente os estados intermediários de um modelo de linguagem. Na segunda, inspirada na relação entre consciente e inconsciente, um agente \emph{consciente} trabalha normalmente enquanto \emph{entidades inconscientes} especializadas monitoram o seu processo e um agente de síntese altera a memória de trabalho e a estratégia dele, nunca a resposta. Propomos (i) uma auditoria que separa as propriedades que a arquitetura tem apenas no nome das que precisam ser verificadas; (ii) um experimento de \emph{acesso metacognitivo}, que mede, com o AUROC tipo~2 da psicofísica, se os sinais do laço distinguem os acertos dos erros do próprio sistema melhor do que sinais de passagem única com o mesmo custo; (iii) um experimento de \emph{necessidade da recorrência}, com dose e lesão de mesmo custo; e (iv) um experimento de \emph{influência sem acesso}, que testa se o controle inconsciente melhora o desempenho sem melhorar a metacognição do agente consciente, em analogia ao \emph{blindsight} e ao \emph{priming}. O projeto não afirma nem testa consciência fenomenal. A implementação e o protocolo de análise já foram testados com um modelo simulado; os resultados empíricos são o próximo passo.
+\end{abstract}
+
+% =====================================================================
+\section{Motivação e origem}
+
+Este projeto nasce de dois manuscritos conceituais do autor: \emph{Sophia~2.0}, um sistema conversacional com agentes cognitivos especializados, memória contínua e perfil dinâmico, e \emph{Sophia: Recursive Cognitive Refinement}, que propõe o princípio do RCR. A tese que os une é a seguinte: \emph{replicar processos cognitivos em um bom laço e em uma boa hierarquia trará ao sistema algumas características da consciência.} Os manuscritos, porém, afirmavam essa tese sem operacionalizá-la. Não havia métrica definida, critério de parada ou experimento com grupo de comparação.
+
+A intuição original do Sophia vem da psicologia analítica: a mente como relação entre um consciente, que processa ativamente, e um inconsciente que trabalha em paralelo e \emph{compensa} a unilateralidade do consciente \citep{jung1960structure}. Traduzida em arquitetura, essa intuição diz que um agente consciente executa a tarefa como uma IA comum, enquanto várias entidades inconscientes, uma por tipo de processamento, monitoram a execução e, quando ela vai mal, alteram a memória e o modo de trabalhar do agente, sem tocar no resultado. Jung entra aqui como \emph{origem e motivação}. As afirmações testadas são formuladas nos termos da ciência cognitiva contemporânea (\autoref{sec:fund}), na qual processadores inconscientes especializados, monitoramento de erro e influência sem acesso consciente são objetos de estudo experimental, ainda que sua interpretação seja debatida.
+
+Um protótipo anterior (\emph{AlmaAI}, 2025) mostra por que a operacionalização é necessária. Em uma sessão registrada, 33 mensagens do usuário (a maioria cumprimentos) geraram 459 itens de ``reflexão'' e ``síntese'' (13,9 por mensagem). Os itens se aninhavam até 17 níveis (``Reflexão sobre `Reflexão sobre `\ldots''), e metade era duplicata. O sistema tinha um módulo \emph{chamado} reflexivo, mas não tinha a \emph{função} de reflexão. Essa observação qualitativa, de um protótipo heurístico e de uma única sessão, motiva a postura metodológica deste projeto: \textbf{propriedades cognitivas devem ser verificadas por comportamento e por ablação, nunca atribuídas por nome de módulo}.
+
+O momento é oportuno. Modelos de linguagem com raciocínio interno estendido \citep{snell2025scaling}, a evidência de que a autocorreção sem retorno externo frequentemente falha \citep{huang2024cannot,kamoi2024when} e o debate sobre indicadores de consciência em IA \citep{butlin2023consciousness,chalmers2023could,long2024welfare} tornam urgente perguntar \emph{o que}, exatamente, laços metacognitivos explícitos acrescentam a esses sistemas.
+
+% =====================================================================
+\section{Fundamentação teórica}
+\label{sec:fund}
+
+\paragraph{Metacognição.} No modelo de Nelson e Narens \citep{nelson1990metamemory}, um nível meta mantém um modelo do nível objeto e interage com ele por \emph{monitoramento} (informação que sobe) e \emph{controle} (informação que desce). A qualidade do monitoramento é mensurável: a \emph{sensibilidade metacognitiva} é a capacidade de a confiança distinguir acertos de erros, estimada pelo AUROC tipo~2 ou por meta-$d'$ \citep{maniscalco2012signal,fleming2014measure}. Em LLMs, há evidência de que os modelos predizem parcialmente o que sabem \citep{kadavath2022language}, mas também de que o auto-relato e os traços de raciocínio nem sempre são fiéis \citep{chen2025reasoning,binder2025looking}.
+
+\paragraph{Consciência: o que é mensurável.} \citet{dehaene2017consciousness} distinguem disponibilidade global da informação (C1) e auto-monitoramento (C2). A teoria do processamento recorrente associa a consciência visual à recorrência que segue a varredura \emph{feedforward}. O mascaramento interrompe essa recorrência e elimina o relato consciente, mas preserva parte do desempenho \citep{lamme2000distinct,lamme2006towards}. No \emph{blindsight}, há desempenho acima do acaso sem acesso consciente \citep{weiskrantz1986blindsight}. A teoria do espaço de trabalho global \citep{baars1988cognitive,dehaene2001towards} e as teorias de ordem superior \citep{rosenthal2005consciousness} completam o quadro.
+
+\paragraph{Processamento inconsciente e controle.} Grande parte do processamento humano é inconsciente e, ainda assim, regula o comportamento. O monitoramento de conflito e de erro, associado ao córtex cingulado anterior, sinaliza a necessidade de ajustar o controle cognitivo \citep{botvinick2001conflict}, e em que medida esse ajuste depende de consciência é uma questão em debate; um sistema supervisor intervém sobre esquemas automáticos quando eles falham \citep{norman1986attention}; e o \emph{priming} faz conteúdos influenciarem o desempenho sem que a sua origem seja acessível. Entre o acesso pleno e a ausência de acesso há estados intermediários: a \emph{sensação de saber} \citep{koriat1993know} e a consciência periférica (\emph{fringe}) \citep{mangan1993fringe}, em que se sente que algo está certo ou errado sem saber o quê. Em LLMs, o análogo mais próximo de um monitor treinado sobre o \emph{processo} são os modelos de recompensa de processo \citep{lightman2024verify}.
+
+\paragraph{Propriedades indicadoras.} \citet{butlin2023consciousness} adotam como premissa de trabalho o \emph{funcionalismo computacional} e derivam dessas teorias 14 propriedades indicadoras que um sistema artificial pode ter ou não, como recorrência algorítmica, broadcast global e monitoramento metacognitivo. Este é o arcabouço do projeto. A premissa é declarada, não defendida. Teorias que negam relevância à organização funcional, como a IIT \citep{tononi2016integrated}, ficam explicitamente fora do alcance das conclusões.
+
+\paragraph{Refinamento iterativo em LLMs.} Self-Refine \citep{madaan2023selfrefine}, Reflexion \citep{shinn2023reflexion} e debate multiagente \citep{du2024debate} repetem ciclos de crítica e revisão. A entropia semântica \citep{kuhn2023semantic} estima incerteza a partir da discordância entre amostras e é o \emph{baseline} mais forte para qualquer sinal metacognitivo de LLM. Até onde sabemos, ainda não se testou de forma controlada se o \emph{laço} produz um sinal de monitoramento que a amostragem não produz.
+
+% =====================================================================
+\section{Pergunta, premissa e hipóteses}
+
+\textbf{Pergunta.} Organizar um agente de linguagem em níveis, com monitoramento e controle sobre o seu próprio processamento, seja por recursão explícita, seja por entidades inconscientes, produz assinaturas funcionais de auto-monitoramento (C2) que estão ausentes no processamento de passagem única e que dependem causalmente dessa organização? E o acesso do agente a esse controle pode ser dissociado do efeito do controle?
+
+\textbf{Premissa de trabalho.} Funcionalismo computacional, como em \citet{butlin2023consciousness}.
+
+\textbf{Fora do escopo.} Consciência fenomenal, senciência e status moral. Nenhum resultado deste projeto, positivo ou negativo, decide essas questões.
+
+\begin{description}[leftmargin=1.2em,style=nextline]
+  \item[H1 --- Acesso metacognitivo (indicador HOT-2).] Sinais produzidos pelo laço distinguem as respostas corretas das incorretas do próprio sistema (AUROC tipo~2) melhor do que a confiança verbal de passagem única e \emph{acrescentam} discriminação à entropia semântica com o mesmo número de chamadas ao modelo.
+  \item[H2 --- Necessidade da recorrência (indicador RPT-1).] Ao aumentar o número de iterações $k$, a sensibilidade metacognitiva $M(k)$ cresce mais do que a acurácia $A(k)$ (dissociação). Uma lesão de mesmo custo, em que a crítica é trocada pela crítica escrita para outro item, elimina esse ganho.
+  \item[H3 --- Influência sem acesso (indicadores HOT-2 e HOT-3).] Quando entidades inconscientes alteram a memória e a estratégia do agente consciente sem que ele saiba, a acurácia sobe em relação a uma simples segunda tentativa, mas a sensibilidade metacognitiva do agente consciente não sobe. Ela sobe parcialmente quando o agente recebe apenas um sinal sem conteúdo (``algo está errado'') e plenamente quando é informado do que foi encontrado. Uma intervenção transplantada de outro item não produz nenhum dos dois ganhos.
+\end{description}
+
+\noindent\textbf{Falsificação.} H1 é refutada se os sinais do laço não superarem a entropia semântica com o mesmo orçamento. H2 é refutada se $M(k)$ não variar com $k$, se toda a variação de $M$ for explicada pela variação de $A$, ou se a lesão render tanto quanto o laço intacto (o ganho viria então de computação extra, e não de recorrência com conteúdo). H3 é refutada se a intervenção silenciosa não superar a segunda tentativa e a intervenção transplantada (o inconsciente não regula o processo), ou se ela elevar $M$ tanto quanto a intervenção explícita (não há dissociação entre influência e acesso).
+
+% =====================================================================
+\section{As arquiteturas}
+
+\subsection{Refinamento Cognitivo Recursivo (RCR)}
+Um estado intermediário $P$ tem três campos: resposta, justificativa e confiança. A cada iteração, um agente de \emph{Reflexão} (monitoramento) lista problemas concretos em $P^{(k)}$, ou declara que não há nenhum. Um agente de \emph{Síntese} (controle) reescreve o estado corrigindo apenas o que foi apontado (\autoref{fig:loop}). Sobre cada estado medem-se a distância semântica a partir do estado anterior (ângulo entre \emph{embeddings} combinado com a distância de Jaccard entre afirmações), a coerência $\kappa$ (ausência de contradições, estimada por um modelo de inferência textual), a razão de contração $\hat\rho_k=\delta_k/\delta_{k-1}$ e a confiança declarada. Na versão de uso, um \emph{gate} decide se vale a pena refinar e o laço para por convergência, por não contração ou por orçamento. \textbf{Nos experimentos, o gate é desligado e as iterações são forçadas}, para que cada $k$ seja medido nos mesmos itens.
+
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}[font=\small,
+  box/.style={draw, rounded corners=2pt, minimum width=2.4cm, minimum height=0.85cm, align=center, fill=white},
+  arr/.style={-{Stealth[length=2mm]}, thick}]
+\node[box, fill=gray!12] (q) {Pergunta};
+\node[box, right=0.9cm of q] (p0) {Resposta $P^{(0)}$\\+ confiança};
+\node[box, right=1.2cm of p0, fill=blue!6] (r) {Reflexão\\(monitoramento)};
+\node[box, right=1.2cm of r, fill=blue!6] (s) {Síntese\\(controle)};
+\node[box, below=0.9cm of s, fill=gray!12] (m) {Sinais em cada $k$:\\$\kappa$, $\delta$, $\hat\rho$, confiança};
+\draw[arr] (q) -- (p0);
+\draw[arr] (p0) -- (r);
+\draw[arr] (r) -- node[above, font=\scriptsize]{crítica} (s);
+\draw[arr] (s) -- (m);
+\draw[arr, blue!60!black] (s.north) -- ++(0,0.55) -| node[pos=0.25, above, font=\scriptsize]{$P^{(k+1)}$, $k \gets k+1$} (r.north);
+\node[font=\scriptsize, red!60!black, align=center, below=0.15cm of r] (les) {lesão: crítica de\\outro item};
+\draw[-{Stealth[length=1.6mm]}, red!60!black, dashed] (les.east) -- ++(0.55,0) |- ([yshift=-2mm]s.west);
+\end{tikzpicture}
+\caption{Laço RCR usado nos experimentos. Na condição de lesão, a Síntese recebe a crítica escrita para outra pergunta. A chamada de Reflexão da própria pergunta continua sendo feita, para o custo ser idêntico.}
+\label{fig:loop}
+\end{figure}
+
+\subsection{Agente consciente regulado por entidades inconscientes}
+No RCR, a crítica é vista pelo agente e a Síntese reescreve a resposta, de modo que, quando a resposta melhora, não se sabe se o sistema melhorou ou se um segundo modelo corrigiu o primeiro. A segunda arquitetura remove essa ambiguidade (\autoref{fig:unc}):
+\begin{itemize}
+  \item O \textbf{agente consciente} $C$ responde a partir da pergunta, de uma memória de trabalho $W$ (até cinco notas) e de uma estratégia $E$, e relata uma confiança verbal.
+  \item Cada \textbf{entidade inconsciente} cuida de um tipo de processamento; no piloto, \emph{lógica}, \emph{conhecimento} e \emph{interpretação da pergunta}. Ela é formada por um \emph{Detector}, que lê o processo de $C$ e informa se houve erro na sua área, com uma intensidade entre 0 e 1 e uma descrição do problema, e por um \emph{Decisor}, que, só quando o Detector dispara, propõe uma mudança de \emph{processo}: acrescentar ou remover uma nota de memória, ou mudar a estratégia.
+  \item O \textbf{agente de síntese do inconsciente} é o único que escreve: integra as propostas e reescreve $W$ e $E$. Em seguida, $C$ refaz a tarefa do zero.
+\end{itemize}
+O inconsciente \textbf{nunca altera a resposta}. Assim, qualquer melhora precisa passar pelo processamento do próprio agente consciente.
+
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}[font=\small,
+  box/.style={draw, rounded corners=2pt, minimum height=0.75cm, align=center, fill=white},
+  arr/.style={-{Stealth[length=2mm]}, thick}]
+\node[box, minimum width=3.4cm, fill=gray!12] (c) {Agente consciente $C$\\responde com $W$ e $E$};
+\node[box, right=1.6cm of c, fill=blue!6, minimum width=5.6cm] (e2) {conhecimento: Detector $\to$ Decisor};
+\node[box, above=0.2cm of e2, fill=blue!6, minimum width=5.6cm] (e1) {lógica: Detector $\to$ Decisor};
+\node[box, below=0.2cm of e2, fill=blue!6, minimum width=5.6cm] (e3) {interpretação: Detector $\to$ Decisor};
+\node[box, right=0.8cm of e2, fill=blue!12] (s) {Síntese do\\inconsciente};
+\node[draw, dashed, rounded corners=4pt, inner sep=6pt, fit=(e1)(e3)(s), label={[font=\scriptsize]above:inconsciente}] (u) {};
+\draw[arr] (c.east) -- node[above, font=\scriptsize]{processo} (e2.west);
+\draw[arr] (e1.east) -- (s);
+\draw[arr] (e2.east) -- (s);
+\draw[arr] (e3.east) -- (s);
+\draw[arr, blue!60!black] (s.south) -- ++(0,-1.3) -| node[pos=0.25, below, font=\scriptsize]{reescreve $W$ e $E$ (nunca a resposta)} (c.south);
+\end{tikzpicture}
+\caption{Agente consciente regulado por entidades inconscientes. Cada entidade monitora um tipo de processamento; só o agente de síntese do inconsciente altera a memória de trabalho $W$ e a estratégia $E$ do agente consciente.}
+\label{fig:unc}
+\end{figure}
+
+% =====================================================================
+\section{Método}
+
+\subsection{Experimento 0: auditoria das propriedades indicadoras}
+Cada uma das 14 propriedades de \citet{butlin2023consciousness} é classificada como presente por construção, parcial (análoga) ou ausente, com a indicação do teste que a verificaria. A \autoref{tab:audit} resume a auditoria da implementação atual. Por construção, só uma propriedade está claramente presente (GWT-1). O monitoramento metacognitivo (HOT-2), a atualização pelo monitoramento (HOT-3) e a recorrência (RPT-1) são as candidatas principais e são o alvo dos Experimentos 1 a 3.
+
+\begin{table}[h]
+\centering\small
+\caption{Auditoria resumida (C = por construção; P = parcial/análoga; A = ausente). A redação dos indicadores segue \citet{butlin2023consciousness}.}
+\label{tab:audit}
+\begin{tabularx}{\textwidth}{@{}L{1.3cm}L{5.2cm}cX@{}}
+\toprule
+Indicador & Propriedade (resumo) & Situação & Observação / teste \\
+\midrule
+RPT-1 & Recorrência algorítmica & P & Recorrência no nível do texto, na subcamada meta; Exp.~2 \\
+GWT-1 & Módulos especializados em paralelo & C & Agentes lógico, afetivo e intuitivo; entidades inconscientes \\
+GWT-2 & Espaço de trabalho com gargalo & P & Consenso que seleciona as $m$ melhores propostas; trabalho futuro \\
+GWT-3 & Broadcast global & A & O estado fundido não retorna aos módulos; trabalho futuro \\
+HOT-2 & Monitoramento metacognitivo confiável & P & Coerência, entropia, crítico, Detectores; \textbf{Exp.~1 e 3} \\
+HOT-3 & Crenças atualizadas pelo monitoramento & P & Gate; reescrita de $W$ e $E$ pelo inconsciente; Exp.~1--3 \\
+AE-1 & Aprender com retorno e perseguir objetivos & P & Perfil e memória reflexiva; trabalho futuro \\
+demais & RPT-2, GWT-4, HOT-1, HOT-4, AST-1, PP-1, AE-2 & A / P & Fora do escopo deste projeto \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Procedimento dos Experimentos 1 e 2}
+Para isolar o efeito da recorrência, um único agente responde. Para cada pergunta com gabarito, registra-se:
+\begin{enumerate}
+  \item a resposta inicial $P^{(0)}$ com confiança verbal ($k=0$);
+  \item $n=8$ respostas adicionais em temperatura alta, para a entropia semântica com $1$ a $8$ amostras;
+  \item uma trajetória com $k=1,\dots,4$ iterações forçadas, registrando após cada passo a resposta, a correção, a confiança, $\kappa$, $\delta$, a mudança acumulada desde $P^{(0)}$, se o crítico não encontrou problemas, as chamadas e os \emph{tokens};
+  \item a condição de lesão, com $k=2$ a partir do mesmo $P^{(0)}$.
+\end{enumerate}
+O custo é de cerca de 22 chamadas por item.
+
+\textbf{Dados.} TriviaQA em modo livro fechado \citep{joshi2017triviaqa} (fatual), GSM8K \citep{cobbe2021gsm8k} (raciocínio aritmético) e BoolQ \citep{clark2019boolq} (sim/não, o que permite meta-$d'$ formal). São 300 itens sorteados de cada, com a amostra congelada e registrada antes da coleta.
+
+\textbf{Modelos.} Dois ou três modelos abertos de famílias diferentes (7--9 bilhões de parâmetros), executados localmente, e, se houver recursos, um modelo maior por API, para verificar generalização.
+
+\subsection{Experimento 1: acesso metacognitivo}
+Para cada condição, calcula-se o AUROC tipo~2 de cada sinal em relação à correção da resposta \emph{daquela} condição. Os sinais são confiança verbal, $\kappa$, estabilidade (pouca mudança desde $P^{(0)}$) e fração de passos aprovados pelo crítico. Também se calcula a combinação dos sinais por regressão logística com validação cruzada. A comparação central é feita \emph{com o mesmo número de chamadas}: o laço com $k$ iterações ($1+2k$ chamadas) contra a entropia semântica com $n=2k$ amostras. Medem-se também a calibração (ECE) e, no BoolQ, meta-$d'/d'$.
+
+\subsection{Experimento 2: dose, dissociação e lesão}
+Estimam-se $A(k)$ e $M(k)$ para $k=0,\dots,4$, e as diferenças pareadas $\Delta A(k)$ e $\Delta M(k)$ em relação a $k=0$. A previsão de dissociação é $\Delta M(k) > \Delta A(k)$, com $M(0)$ próximo do acaso e $A(0)$ acima dele, num padrão análogo ao \emph{blindsight}. Para separar o ganho metacognitivo do ganho de acurácia, usa-se o M-ratio (meta-$d'/d'$) e o AUROC recalculado em subconjuntos com a mesma acurácia. A lesão de mesmo custo testa se o efeito vem da recorrência \emph{com conteúdo}.
+
+\subsection{Experimento 3: influência sem acesso}
+Para cada item, o agente consciente faz uma primeira tentativa ($C_0$), as entidades inconscientes analisam o processo e, se alguma detecta erro, o agente de síntese produz uma intervenção (nova memória $W'$ e nova estratégia $E'$). Em seguida, o agente consciente refaz a tarefa em cinco condições. As condições silenciosa, com sensação e explícita usam \emph{a mesma} intervenção, de modo que apenas o acesso varia:
+
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\textwidth}{@{}L{3.2cm}X@{}}
+\toprule
+Condição & O agente consciente recebe \\
+\midrule
+segunda tentativa & a mesma $W$ e a mesma $E$ (controla o efeito de apenas tentar de novo) \\
+silenciosa & $W'$ e $E'$, sem nenhum aviso \\
+com sensação & $W'$ e $E'$ e um sinal sem conteúdo: ``uma sensação vaga de que algo pode estar errado'', com a intensidade do Detector mais forte \\
+explícita & $W'$ e $E'$, os problemas encontrados e o aviso de que memória e estratégia foram ajustadas \\
+lesão & a intervenção produzida para \emph{outro} item, sem aviso, aplicada sempre que o próprio inconsciente interveio \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Mede-se, em cada condição, a acurácia $A$ e a sensibilidade metacognitiva $M$ do agente consciente (AUROC tipo~2 da confiança verbal, com ECE), e as diferenças pareadas em relação à segunda tentativa. A previsão de H3 é: $\Delta A>0$ e $\Delta M\approx 0$ na condição silenciosa; $\Delta M>0$ parcial com sensação e pleno na explícita; nenhum ganho na lesão. Como $\Delta M\approx 0$ é uma previsão de ausência de efeito, ela será avaliada por teste de equivalência com margem pré-registrada, e não pela mera falta de significância. Mede-se também a qualidade do próprio inconsciente: o AUROC do sinal de cada Detector para os erros de $C_0$ e a taxa de intervenção quando $C_0$ erra e quando acerta.
+
+\textbf{Proteções contra ``o inconsciente sabe a resposta''.} Como o inconsciente escreve na memória do agente, ele poderia, em princípio, contrabandear a resposta. Há quatro proteções:
+\begin{enumerate}
+  \item as entidades só podem propor lembretes, remoções e estratégias;
+  \item um filtro em tempo de execução, que não usa o gabarito, descarta frases que afirmam uma resposta;
+  \item uma auditoria posterior com o gabarito, nunca usada durante a execução, conta as intervenções que contêm a resposta, e a análise é refeita sem esses itens;
+  \item a lesão mantém a quantidade de manipulação e troca apenas o conteúdo.
+\end{enumerate}
+
+\textbf{Duas fases.} No piloto, as entidades são guiadas por instruções, sem treino, o que testa se a \emph{arquitetura} produz o padrão previsto. Numa segunda fase, os Detectores são treinados de forma supervisionada em traços rotulados, no espírito dos modelos de recompensa de processo \citep{lightman2024verify}, e os Decisores com exemplos de intervenções que funcionaram. Os itens de treino são separados dos de teste, e o inconsciente treinado é comparado ao guiado por instruções. O custo do piloto é de 9 a 13 chamadas por item.
+
+\subsection{Análise estatística e reprodutibilidade}
+Intervalos de confiança por \emph{bootstrap} pareado sobre itens \citep{efron1993introduction}, modelos de efeitos mistos com item e modelo como efeitos aleatórios e correção de Holm para comparações múltiplas \citep{dror2018hitchhiker}. As hipóteses, as amostras e o plano de análise serão pré-registrados (OSF) antes da coleta. Código, \emph{prompts}, traços completos e dados brutos serão publicados. \textbf{O auto-relato do modelo sobre seus estados nunca é tratado como evidência}: a confiança verbal entra apenas como comportamento comparado ao gabarito \citep{shanahan2024talking}.
+
+% =====================================================================
+\section{O que já existe}
+\begin{itemize}
+  \item \textbf{Implementação de referência} (\texttt{rcr}, Python, licença MIT): gate, laço com critérios de parada, métricas $d$, $\kappa$ e entropia semântica, consenso ponderado e registro auditável de cada decisão.
+  \item \textbf{Ferramenta experimental} dos Experimentos 1 a 3: amostragem congelada dos datasets, execução retomável, condições de lesão, agente consciente com entidades inconscientes configuráveis, filtro e auditoria de vazamento, AUROC tipo~2, ECE, \emph{bootstrap} pareado e geração automática das tabelas. O conjunto tem 30 testes automatizados com um modelo simulado, mas \textbf{ainda não foi executado com modelos reais}.
+  \item \textbf{Manuscrito de arquitetura} (inglês, em revisão), com o modelo formal, as proposições sobre o perfil limitado e a convergência condicional, e a linguagem declarativa AlmaLang.
+\end{itemize}
+
+% =====================================================================
+\section{Resultados esperados e interpretação}
+
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\textwidth}{@{}L{3.2cm}XX@{}}
+\toprule
+Resultado & Conclusão permitida & Conclusão \emph{não} permitida \\
+\midrule
+H1 e H2 confirmadas & A recursão realiza funcionalmente o indicador HOT-2, que depende causalmente do laço. & ``O sistema é consciente.'' \\
+Lesão confirma H2 & O efeito vem da recorrência com conteúdo, não de computação extra. & ``A recorrência textual equivale à recorrência cortical.'' \\
+H3 confirmada & A arquitetura produz uma dissociação funcional entre influência e acesso, análoga ao processamento implícito humano. & ``O sistema tem um inconsciente'' ou ``a teoria de Jung foi comprovada.'' \\
+Resultados nulos & Nomear módulos como metacognitivos não confere as propriedades, que precisam ser testadas. & --- \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Os dois desfechos são publicáveis. Um resultado positivo fornece evidência controlada de que um laço metacognitivo explícito produz uma propriedade indicadora que a amostragem não produz. Um resultado nulo reforça a tese metodológica e fornece um protocolo reutilizável para auditar alegações de ``metacognição'' em agentes.
+
+% =====================================================================
+\section{Limitações e riscos}
+\begin{itemize}
+  \item \textbf{Validade dos indicadores.} Os indicadores só valem o quanto valem as teorias de origem, que são contestadas.
+  \item \textbf{Natureza da recorrência.} A recorrência aqui é algorítmica e textual, externa à rede. Sua relação com a recorrência neural é uma questão em aberto que o projeto discute, mas não resolve.
+  \item \textbf{Imitação.} Modelos treinados em textos humanos reproduzem o discurso sobre metacognição. Por isso só se usam medidas de desempenho comparadas ao gabarito.
+  \item \textbf{Confundidor acurácia--metacognição.} Uma variação de AUROC pode refletir uma variação de acurácia; daí o uso de M-ratio e de estratificação por acurácia.
+  \item \textbf{Inconsciente e consciente no mesmo modelo.} No piloto, as entidades e o agente consciente usam o mesmo modelo de linguagem, e o inconsciente não é treinado. A fase de treino e o uso de modelos diferentes respondem a essa limitação.
+  \item \textbf{Cópia do sinal.} Nas condições com sensação e explícita, o agente pode apenas repetir na confiança o sinal que recebeu. Por isso $M$ é comparado ao AUROC do sinal do Detector sozinho: só o que o exceder indica integração do sinal com a informação do próprio agente.
+  \item \textbf{Vazamento.} Mesmo com filtro e auditoria, uma intervenção pode sugerir a resposta de forma indireta. A lesão e a análise sem os itens auditados delimitam esse risco, mas não o eliminam.
+  \item \textbf{Recursos.} Cerca de $6{,}6$ mil chamadas por dataset e por modelo para os Experimentos 1 e 2 e de 2,7 a 3,9 mil para o Experimento 3, viáveis com modelos locais de 7--9 bilhões de parâmetros.
+\end{itemize}
+
+% =====================================================================
+\section{Cronograma indicativo (6 meses)}
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\textwidth}{@{}lX@{}}
+\toprule
+Mês & Atividade \\
+\midrule
+1 & Pilotos com 50 itens dos Experimentos 1--3 para ajustar \emph{prompts}; pré-registro (hipóteses, amostras, análise); implementação de meta-$d'$/M-ratio \\
+2--3 & Coleta: 3 datasets $\times$ 2--3 modelos; controle de qualidade dos traços e auditoria de vazamento \\
+4 & Análise confirmatória conforme o pré-registro; análises exploratórias rotuladas como tal \\
+5 & Redação do artigo (alvo: \emph{workshop} de NeurIPS/ICLR ou TMLR) e publicação do código e dos dados \\
+6 & Fase 2: treino dos Detectores do inconsciente e comparação com a versão guiada por instruções; broadcast global (GWT-3) \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section*{O que se busca com a orientação}
+Discussão crítica do enquadramento teórico (sobretudo a relação entre recorrência algorítmica e neural), da adequação das medidas psicofísicas a agentes artificiais e do plano estatístico; indicação de literatura de ciência cognitiva que deva ser incorporada; e, se houver interesse, orientação formal ou coautoria.
+
+\bibliographystyle{plainnat}
+\bibliography{../references,extra}
+
+\end{document}

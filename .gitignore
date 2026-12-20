@@ -1,0 +1,34 @@
+# LaTeX build files (the PDFs are kept)
+*.aux
+*.bbl
+*.blg
+*.fdb_latexmk
+*.fls
+*.log
+*.out
+*.toc
+*.synctex.gz
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+
+# Experiment outputs; the sample items are kept
+*.jsonl
+!rcr/examples/*.jsonl
+
+# Secrets
+.env
+.env.*
+
+# Local only: personal working notes and an unrelated image
+notes/repos-anteriores.md
+notes/review-melhorias.md
+notes/gap-analysis.md
+notes/literature.md
+notes/sophia2-analise.md
+loop-atendimento.png
