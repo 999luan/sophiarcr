@@ -37,7 +37,7 @@
   basicstyle=\ttfamily\small,
   keywordstyle=\bfseries\color{blue!55!black},
   commentstyle=\itshape\color{gray},
-  morekeywords={consciousness,layer,agent,memory,profile,observes,refine,reflect,cycle,until,max,merges,validates,with,trait,store,decay,budget},
+  morekeywords={architecture,layer,agent,memory,profile,observes,reflect,tokens,cycle,until,max,merges,validates,with,trait,store,decay,budget},
   morecomment=[l]{//},
   frame=single,
   framerule=0.3pt,
@@ -62,7 +62,7 @@
 
 % =====================================================================
 \begin{abstract}
-Large language models (LLMs) are now routinely embedded in agents that plan, call tools and converse over long horizons, yet the \emph{metacognitive} side of these systems---monitoring the quality of intermediate interpretations, detecting incoherence with what the agent already knows, and deciding when further deliberation is worth its cost---usually remains implicit, hidden inside a single forward pass or an opaque reasoning trace. We present \Sophia{}, a modular cognitive architecture that makes this layer explicit. \Sophia{} unifies two lines of earlier work by the author: (i) a society of specialised agents (logical, affective, reflective, intuitive, learning and dialogue agents) operating over short-term, long-term and profile memories, and (ii) the \emph{Recursive Cognitive Refinement} (\RCR{}) principle, according to which a metacognitive sublayer repeatedly transforms the intermediate states produced by a primary layer until a coherence criterion is met. We contribute (1)~a unified architecture that maps both lines of work onto the monitor/control distinction of human metacognition; (2)~a formal model with an operational definition of semantic divergence, a bounded profile dynamics with a proof of boundedness, a profile-weighted consensus operator that replaces the ill-defined ``average of textual answers'', and a conditional convergence result for the refinement loop together with an empirical contraction diagnostic; (3)~\Alma{}, a declarative language for specifying refinement architectures, with a grammar and an informal semantics; (4)~a survey of the 2024--2026 technologies---reasoning models, test-time compute scaling, process verifiers, agent memory systems, interoperability protocols, persona steering and evaluation harnesses---that make the architecture implementable today, with a concrete implementation roadmap; and (5)~a pre-specified evaluation protocol with falsifiable hypotheses, compute-matched baselines and ablations. We deliberately make no empirical performance claims: the purpose of this paper is to state the architecture precisely enough to be built and refuted. We close with a cautious discussion of the relationship between explicit metacognition and scientific theories of consciousness, and of the ethical risks of persistent, affect-aware conversational agents.
+Large language models are routinely embedded in agents that plan, call tools and converse over long horizons, yet their \emph{metacognitive} side---monitoring intermediate interpretations, detecting incoherence with what the agent already knows, and deciding when further deliberation is worth its cost---usually remains implicit. We present \Sophia{}, a modular cognitive architecture that makes this layer explicit. A society of specialised agents produces an initial state; a gate decides whether to accept it, refine it or ask the user for clarification; and a metacognitive sublayer, following the principle of \emph{Recursive Cognitive Refinement} (\RCR{}), revises the state under an explicit stopping rule and a compute budget. We contribute (1)~an architecture organised along the monitor/control distinction of human metacognition; (2)~a formal model with an operational state distance, a coherence score, a profile-weighted consensus operator and a bounded profile update, together with an analysis of what contraction assumptions do and do not imply for a stochastic refinement operator; (3)~\Alma{}, a declarative language for specifying refinement architectures, given here as a grammar with informal semantics; (4)~a mapping of the architecture onto 2024--2026 technologies; and (5)~a pre-specified evaluation protocol with falsifiable hypotheses, compute-matched baselines and ablations. A reference implementation of the core loop is available. We make no empirical performance claims: the aim is to state the architecture precisely enough to be built and refuted.
 \end{abstract}
 
 \noindent\textbf{Keywords:} metacognition; cognitive architectures; language agents; iterative self-refinement; agent memory; personality modelling; multi-agent systems; neuro-symbolic AI.
@@ -79,14 +79,14 @@ Large language models changed the substrate on which such ideas can be realised.
 
 These developments sharpen, rather than dissolve, the question that motivates this paper: \emph{what should an explicit, inspectable metacognitive layer for a language agent look like, and under which conditions can it be expected to help?} Recent calls to place metacognition at the centre of AI research \citep{johnson2026wise} and the framework of cognitive architectures for language agents \citep{sumers2024coala} point in the same direction.
 
-\paragraph{Origin of this work.} This paper consolidates and supersedes two earlier, unpublished manuscripts by the author. The first, \emph{Sophia~2.0}, described a modular conversational system with specialised cognitive agents, continuous memory and a dynamic personality profile. The second introduced the \emph{Recursive Cognitive Refinement} principle and a declarative language, \Alma{}. Both were conceptual; the first also reported numerical results from an informal case study that lacked a documented methodology. In this paper we do \emph{not} reuse those numbers: they are replaced by a pre-specified evaluation protocol (\cref{sec:evaluation}). We also correct several technical gaps of the earlier drafts, summarised in \cref{app:changes}.
+\paragraph{Origin of this work.} This paper consolidates and supersedes two earlier, unpublished manuscripts by the author, \emph{Sophia~2.0} and \emph{Recursive Cognitive Refinement}. Both were conceptual; the first also reported numbers from an informal case study without a documented methodology, which we do \emph{not} reuse. The differences are listed in \cref{app:changes}.
 
 \paragraph{Contributions.}
 \begin{enumerate}[leftmargin=*,itemsep=2pt]
   \item \textbf{A unified architecture} (\cref{sec:architecture}) that integrates a society of specialised agents with a metacognitive refinement sublayer and three memory systems, organised along the monitor/control distinction of \citet{nelson1990metamemory}.
-  \item \textbf{A formal model} (\cref{sec:formal}) with an operational semantic divergence measure, a profile-weighted consensus operator, a bounded profile dynamics (\cref{prop:bounded}), a conditional convergence result for the refinement loop (\cref{prop:convergence}) and a model-agnostic stopping and diagnostic procedure.
-  \item \textbf{\Alma{}} (\cref{sec:almalang}), a small declarative language for specifying refinement architectures, with an EBNF grammar and a compilation strategy onto existing agent frameworks.
-  \item \textbf{An implementation landscape} (\cref{sec:tech}) reviewing the 2024--2026 technologies relevant to each component, and a staged roadmap; plus a map of application domains and research directions (\cref{sec:possibilities}).
+  \item \textbf{A formal model} (\cref{sec:formal}) with an operational semantic divergence measure, a profile-weighted consensus operator, a bounded profile update (\cref{sec:profile}), an analysis of refinement under idealised and stochastic assumptions (\cref{sec:convergence}), and a model-agnostic gate, stopping rule and diagnostic.
+  \item \textbf{\Alma{}} (\cref{sec:almalang}), a small declarative language for specifying refinement architectures, with an EBNF grammar and a proposed compilation strategy onto existing agent frameworks. No parser or compiler exists yet.
+  \item \textbf{An implementation landscape} (\cref{sec:tech}) reviewing the 2024--2026 technologies relevant to each component, the status of our reference implementation (\cref{sec:refimpl}) and a staged roadmap; plus a map of application domains and research directions (\cref{sec:possibilities}).
   \item \textbf{A pre-specified evaluation protocol} (\cref{sec:evaluation}) with four falsifiable hypotheses, compute-matched baselines, ablations and a statistical analysis plan.
 \end{enumerate}
 We also discuss what explicit metacognition does and does not imply about machine consciousness (\cref{sec:consciousness}) and the ethical risks of persistent, affect-aware agents (\cref{sec:ethics}).
@@ -103,7 +103,9 @@ Cognitive architectures aim at fixed computational structures that support gener
 \subsection{Reasoning and self-refinement in LLMs}
 Chain-of-thought \citep{wei2022chain}, self-consistency \citep{wang2023selfconsistency}, ReAct \citep{yao2023react}, Tree of Thoughts \citep{yao2023tree} and Graph of Thoughts \citep{besta2024graph} structure deliberation. \emph{Self-Refine} iterates generate--feedback--refine with a single model \citep{madaan2023selfrefine}; \emph{Reflexion} stores verbal reflections in an episodic memory to improve subsequent trials \citep{shinn2023reflexion}; \emph{CRITIC} grounds critique in external tools \citep{gou2024critic}; Chain-of-Verification plans and answers verification questions \citep{dhuliawala2024cove}; Constitutional AI uses model self-critique against principles \citep{bai2022constitutional}. Process reward models verify individual reasoning steps \citep{lightman2024verify}. Critical evidence is equally important: \citet{huang2024cannot} show that \emph{intrinsic} self-correction of reasoning often fails, and \citet{kamoi2024when} conclude in a critical survey that self-correction works reliably mainly when trustworthy external feedback is available; \citet{pan2024automatically} survey the space of automated correction strategies. \citet{liang2024divergent} identify \emph{degeneration of thought}, where a confident model stops producing new ideas under self-reflection. Uncertainty signals derived from sampling---semantic entropy \citep{kuhn2023semantic} and SelfCheckGPT \citep{manakul2023selfcheckgpt}---offer model-agnostic ways to detect when further refinement may be needed.
 
-\paragraph{Reasoning models and test-time compute (2024--2026).} OpenAI's o1 family \citep{openai2024o1} and DeepSeek-R1 \citep{deepseek2025r1} learn long internal reasoning traces through reinforcement learning; \citet{snell2025scaling} show that allocating test-time compute adaptively to prompt difficulty can outperform a much larger model under matched FLOPs. Two consequences matter for \Sophia{}. First, part of what earlier drafts called ``reflection'' is now performed inside the model; an explicit metacognitive layer must therefore justify itself by what a hidden trace cannot provide---access to persistent memory, to a profile, to external verifiers, and an inspectable record. Second, because reasoning traces are not always faithful \citep{chen2025reasoning}, explicit intermediate states that are \emph{stored and checked} have monitoring value that a model's self-report alone does not.
+\paragraph{Adaptive computation, clarification and fusion.} Several systems are close to individual components of \Sophia{}. \emph{Self-RAG} trains a model to emit reflection tokens that decide when to retrieve and how to critique its own output \citep{asai2024selfrag}; \emph{Adaptive-Consistency} stops sampling once the answers agree sufficiently \citep{aggarwal2023adaptive}; both allocate compute per input, as our gate does. \emph{CLAM} asks for clarification selectively when a question is ambiguous \citep{kuhn2022clam}, the direct precursor of our \emph{clarify} action. \emph{LLM-Blender} ranks candidate answers and fuses the best ones \citep{jiang2023llmblender}, and \emph{Mixture-of-Agents} aggregates the outputs of several models in successive layers \citep{wang2024moa}; our consensus operator is a rank-and-fuse scheme of the same family, with weights that depend on a profile. The individual mechanisms are therefore not new. What \Sophia{} proposes is their combination under one explicit, inspectable control policy.
+
+\paragraph{Reasoning models and test-time compute (2024--2026).} OpenAI's o1 family \citep{openai2024o1} and DeepSeek-R1 \citep{deepseek2025r1} learn long internal reasoning traces through reinforcement learning; \citet{snell2025scaling} show that allocating test-time compute adaptively to prompt difficulty can outperform a much larger model under matched FLOPs. Two consequences matter for \Sophia{}. First, part of what is usually called ``reflection'' is now performed inside the model; an explicit metacognitive layer must therefore justify itself by what a hidden trace cannot provide---access to persistent memory, to a profile, to external verifiers, and an inspectable record. Second, because reasoning traces are not always faithful \citep{chen2025reasoning}, explicit intermediate states that are \emph{stored and checked} have monitoring value that a model's self-report alone does not.
 
 \subsection{LLM-based agents and multi-agent systems}
 Agent research has a long tradition of BDI models and agent-oriented programming \citep{wooldridge1995intelligent,rao1995bdi,shoham1993agent}. LLM-based agents are surveyed by \citet{wang2024survey}; multi-agent LLM systems by \citet{guo2024multiagents}. Multi-agent debate improves factuality and reasoning \citep{du2024debate,liang2024divergent}; role-playing frameworks such as CAMEL \citep{li2023camel}, AutoGen \citep{wu2023autogen} and MetaGPT \citep{hong2024metagpt} coordinate specialised LLM agents. \emph{Generative Agents} \citep{park2023generative} combine a memory stream, retrieval by recency, importance and relevance, and periodic reflection that synthesises higher-level memories---the closest precursor to \Sophia{}'s reflective memory. CoALA \citep{sumers2024coala} offers a unifying vocabulary (working vs.\ long-term memory, internal vs.\ external actions, a decision cycle) that we adopt where possible.
@@ -125,19 +127,26 @@ Iterative refinement has deep roots in neuroscience and machine learning. Predic
 \begin{table}[t]
 \centering
 \small
-\caption{Feature comparison with closely related approaches ($\checkmark$ = present, $\circ$ = partial, -- = absent). Assessment based on the cited papers' descriptions.}
+\caption{Feature comparison with closely related approaches ($\checkmark$ = present, $\circ$ = partial, -- = absent). This is the author's reading of the cited papers, along dimensions chosen to describe \Sophia{}; it is not a ranking. The last two rows separate what the design specifies from what is implemented.}
 \label{tab:comparison}
-\begin{tabular}{@{}lcccccc@{}}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lccccccc@{}}
 \toprule
- & \makecell{Iterative\\refinement} & \makecell{Persistent\\memory} & \makecell{Reflective\\memory} & \makecell{Profile} & \makecell{Explicit\\stop rule} & \makecell{Declarative\\topology}\\
+ & \makecell{Iterative\\refinement} & \makecell{Adaptive\\compute} & \makecell{Persistent\\memory} & \makecell{Reflective\\memory} & \makecell{Profile} & \makecell{Explicit\\stop rule} & \makecell{Declarative\\topology}\\
 \midrule
-Self-Refine \citep{madaan2023selfrefine} & $\checkmark$ & -- & -- & -- & $\circ$ & -- \\
-Reflexion \citep{shinn2023reflexion} & $\checkmark$ & $\circ$ & $\checkmark$ & -- & $\circ$ & -- \\
-Multi-agent debate \citep{du2024debate} & $\checkmark$ & -- & -- & -- & $\circ$ & -- \\
-Generative Agents \citep{park2023generative} & $\circ$ & $\checkmark$ & $\checkmark$ & $\circ$ & -- & -- \\
-MemGPT / Letta \citep{packer2023memgpt} & -- & $\checkmark$ & $\circ$ & $\circ$ & -- & -- \\
-DSPy \citep{khattab2024dspy} & $\circ$ & -- & -- & -- & -- & $\checkmark$ \\
-\textbf{\Sophia{} (this work)} & $\checkmark$ & $\checkmark$ & $\checkmark$ & $\checkmark$ & $\checkmark$ & $\checkmark$ \\
+Self-Refine \citep{madaan2023selfrefine} & $\checkmark$ & $\circ$ & -- & -- & -- & $\circ$ & -- \\
+Reflexion \citep{shinn2023reflexion} & $\checkmark$ & $\circ$ & $\circ$ & $\checkmark$ & -- & $\circ$ & -- \\
+Multi-agent debate \citep{du2024debate} & $\checkmark$ & -- & -- & -- & -- & $\circ$ & -- \\
+Self-RAG \citep{asai2024selfrag} & $\circ$ & $\checkmark$ & -- & -- & -- & $\circ$ & -- \\
+Adaptive-Consistency \citep{aggarwal2023adaptive} & -- & $\checkmark$ & -- & -- & -- & $\checkmark$ & -- \\
+LLM-Blender \citep{jiang2023llmblender} & -- & -- & -- & -- & -- & -- & -- \\
+Mixture-of-Agents \citep{wang2024moa} & $\checkmark$ & -- & -- & -- & -- & $\circ$ & -- \\
+Generative Agents \citep{park2023generative} & $\circ$ & -- & $\checkmark$ & $\checkmark$ & $\circ$ & -- & -- \\
+MemGPT / Letta \citep{packer2023memgpt} & -- & -- & $\checkmark$ & $\circ$ & $\circ$ & -- & -- \\
+DSPy \citep{khattab2024dspy} & $\circ$ & -- & -- & -- & -- & -- & $\checkmark$ \\
+\midrule
+\textbf{\Sophia{}}, design & $\checkmark$ & $\checkmark$ & $\checkmark$ & $\checkmark$ & $\checkmark$ & $\checkmark$ & $\checkmark$ \\
+\textbf{\Sophia{}}, \texttt{rcr} v0.1 & $\checkmark$ & $\checkmark$ & -- & -- & $\circ$ & $\checkmark$ & -- \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -208,11 +217,11 @@ DSPy \citep{khattab2024dspy} & $\circ$ & -- & -- & -- & -- & $\checkmark$ \\
 \end{figure}
 
 \subsection{Components}
-\Cref{fig:architecture} shows the architecture. Its components unify the agent society of \emph{Sophia~2.0} with the layered structure of \RCR{}.
+\Cref{fig:architecture} shows the architecture. It combines a society of specialised agents with a layered, recursive refinement structure.
 
 \paragraph{Input buffer and central engine.} The buffer holds recent messages and commands; the central engine (orchestrator) schedules agents, enforces budgets and logs every intermediate state (P1).
 
-\paragraph{Primary layer (object level).} Agents that produce first-pass interpretations: \emph{Perception} (parsing, entity and intent extraction); \emph{Logical} (structure, entailments, preliminary hypotheses); \emph{Affective} (appraisal of the user's emotional state, in the sense of appraisal theories \citep{ortony1988cognitive,marsella2009ema}); and \emph{Intuition} (exploratory, low-constraint proposals---e.g.\ high-temperature sampling or retrieval of loosely associated memories). Each agent returns a typed \emph{proposal} $p_i=(\text{content}, \text{rationale}, \text{confidence}, \text{evidence})$.
+\paragraph{Primary layer (object level).} Agents that produce first-pass interpretations: \emph{Perception} (parsing, entity and intent extraction; optional, since a capable backbone can do this implicitly, and absent from the reference implementation); \emph{Logical} (structure, entailments, preliminary hypotheses); \emph{Affective} (appraisal of the user's emotional state, in the sense of appraisal theories \citep{ortony1988cognitive,marsella2009ema}); and \emph{Intuition} (exploratory, low-constraint proposals---e.g.\ high-temperature sampling or retrieval of loosely associated memories). Each agent returns a typed \emph{proposal} $p_i=(\text{content}, \text{rationale}, \text{confidence}, \text{evidence})$.
 
 \paragraph{Consensus operator.} Proposals are combined by a profile-weighted ranking-and-fusion operator (\cref{sec:consensus}), not by an average of texts.
 
@@ -227,19 +236,23 @@ DSPy \citep{khattab2024dspy} & $\circ$ & -- & -- & -- & -- & $\checkmark$ \\
 \paragraph{Support systems.} Diagnostics (latency, token use, loop statistics, contradiction rates) and state backup and restore. These are engineering concerns but also experimental instruments: the diagnostics of \cref{sec:convergence} are computed from them.
 
 \subsection{The cognitive cycle}
-\Cref{alg:cycle} gives one cycle. It is the original \RCR{} loop, extended with explicit consensus, a compute budget, a refinement gate, an oscillation guard and learning.
+\Cref{alg:cycle} gives one cycle. It comprises consensus, the three-way gate of \cref{sec:gate}, the refinement loop with its four stopping conditions, and learning.
 
 \begin{algorithm}[t]
 \caption{One \Sophia{} cognitive cycle}\label{alg:cycle}
 \begin{algorithmic}[1]
-\Require input $I_t$; memories $W_t, L_t, Q_t$; profile $\theta_t$; thresholds $\varepsilon,\tau,h$; budget $k_{\max}$
+\Require input $I_t$; memories $W_t, L_t, Q_t$; profile $\theta_t$; thresholds $\varepsilon,\tau,h,h_c$; budget $k_{\max}$
 \State $M_t \gets \textsc{Retrieve}(I_t, L_t, Q_t)$ \Comment{relevance, recency, priority}
 \State $\{p_i\} \gets \{\textsc{Agent}_i(I_t, M_t, \theta_t)\}_{i \in \mathcal{A}_{\text{prim}}}$ \Comment{primary layer, parallel}
 \State $P^{(0)} \gets \mathcal{C}_{\theta_t}(\{p_i\})$;\quad $\kappa_0 \gets K(P^{(0)}, M_t)$ \Comment{consensus}
-\If{$\textsc{Uncertainty}(P^{(0)},\{p_i\}) < h$ \textbf{and} $\kappa_0 \ge \tau$} $k^\ast \gets 0$ \Comment{gate: skip refinement}
-\Else
+\State $H \gets \textsc{SemanticEntropy}(\{p_i\})$ \Comment{disagreement among agents}
+\If{$H \ge h_c$} \Return $\textsc{Clarify}(I_t,\{p_i\})$ \Comment{gate: ask the user}
+\EndIf
+\If{$H \ge h$ \textbf{or} $\kappa_0 < \tau$} \Comment{gate: refine; otherwise accept $P^{(0)}$}
 \For{$k = 0, 1, \dots, k_{\max}-1$}
   \State $r^{(k)} \gets \textsc{Reflect}(P^{(k)}, M_t)$ \Comment{monitoring}
+  \If{$r^{(k)}$ reports no issues} \textbf{break} \Comment{nothing to fix}
+  \EndIf
   \State $P^{(k+1)} \gets \textsc{Synthesise}(P^{(k)}, r^{(k)})$ \Comment{control}
   \State $\delta_k \gets d(P^{(k)}, P^{(k+1)})$;\quad $\kappa_{k+1} \gets K(P^{(k+1)}, M_t)$
   \If{$\delta_k < \varepsilon$ \textbf{and} $\kappa_{k+1} \ge \tau$} \textbf{break} \Comment{converged}
@@ -258,7 +271,7 @@ DSPy \citep{khattab2024dspy} & $\circ$ & -- & -- & -- & -- & $\checkmark$ \\
 % =====================================================================
 \section{Formal Model}\label{sec:formal}
 
-We make the earlier drafts' notation precise. Let $\mathcal{X}$ be the set of possible intermediate states (structured texts with fields such as interpretation, claims, open questions and affect estimate). Let $e:\mathcal{X}\to\mathbb{S}^{n-1}$ be a sentence-embedding map onto the unit sphere \citep{reimers2019sbert}, and let $\pi(a\Rightarrow\neg b)\in[0,1]$ denote the contradiction probability assigned by a natural-language-inference model \citep{williams2018mnli,he2021deberta}, applied claim-wise as in \citet{welleck2019dialogue}.
+Let $\mathcal{X}$ be the set of possible intermediate states (structured texts with fields such as interpretation, claims, open questions and affect estimate). Let $e:\mathcal{X}\to\mathbb{S}^{n-1}$ be a sentence-embedding map onto the unit sphere \citep{reimers2019sbert}, and let $\pi(a\Rightarrow\neg b)\in[0,1]$ denote the contradiction probability assigned by a natural-language-inference model \citep{williams2018mnli,he2021deberta}, applied claim-wise as in \citet{welleck2019dialogue}.
 
 \subsection{Cognitive state}
 \begin{definition}[Cognitive state]
@@ -268,11 +281,11 @@ P_{t}^{(0)} &= \mathcal{C}_{\theta_t}\big(F(I_t, M_t, \theta_t)\big), \\
 P_{t}^{(k+1)} &= \Phi\big(P_t^{(k)}; M_t\big) \coloneqq \textsc{Synthesise}\big(P_t^{(k)}, \textsc{Reflect}(P_t^{(k)}, M_t)\big), \\
 (M_{t+1},\ \theta_{t+1}) &= \textsc{Learn}\big(C_t, I_t, P_t^{\star}\big),
 \end{align}
-which refines the original formulation $P(t{+}1)=F(I(t),M(t))$, $R(t{+}1)=G(P(t{+}1),M(t))$ by separating the \emph{within-interaction} refinement index $k$ from the \emph{across-interaction} time index $t$.
+where $F$ denotes the primary agents. The notation separates the \emph{within-interaction} refinement index $k$ from the \emph{across-interaction} time index $t$.
 \end{definition}
 
 \subsection{Semantic divergence and coherence}\label{sec:divergence}
-The earlier \RCR{} draft defined coherence as $K=1-D(P,R)$ without specifying $D$. We define two separate quantities: a distance between successive states and a coherence score of a state with respect to memory.
+We define two separate quantities: a distance between successive states and a coherence score of a state with respect to memory.
 
 \begin{definition}[State distance]
 For $x,y\in\mathcal{X}$,
@@ -281,18 +294,19 @@ d(x,y) \;=\; \lambda\,\frac{\arccos\big(\langle e(x), e(y)\rangle\big)}{\pi} \;+
 \end{equation}
 where the first term is the normalised angular distance between embeddings and the second is the Jaccard distance between the sets of atomic claims $\mathrm{cl}(\cdot)$ of the two states, with claims identified up to bidirectional entailment (as in the semantic equivalence classes of \citet{kuhn2023semantic}); the second term is defined as $0$ when both sets are empty.
 \end{definition}
-The angular distance is a metric on the sphere and the Jaccard distance is a metric on finite sets; a convex combination of (pseudo)metrics is a (pseudo)metric. Hence $d$ is a pseudometric on $\mathcal{X}$ (distinct states with identical embeddings and claim sets are at distance zero), which suffices for the analysis below after identifying such states. It measures \emph{how much a refinement step changed the state}.
+The angular distance is a metric on the sphere and the Jaccard distance is a metric on finite sets, so $d$ would be a pseudometric \emph{if} ``same claim'' were an equivalence relation. With a real NLI model it is not: thresholded entailment need not be transitive, and the greedy clustering used in practice depends on the order of the claims. The computed $d$ is therefore an approximation to a pseudometric, and we use metric arguments only as idealisations (\cref{sec:convergence}). It measures \emph{how much a refinement step changed the state}. The reference implementation approximates atomic claims by sentences.
 
 \begin{definition}[Memory coherence]
-Let $\mathrm{cl}(x)=\{c_1,\dots,c_m\}$ with $m\ge1$ and let $M_t^{\mathrm{rel}}$ be the retrieved memory items. Then
+Let $\mathrm{cl}(x)=\{c_1,\dots,c_m\}$ with $m\ge1$ and let $M_t^{\mathrm{rel}}$ be the retrieved memory items. NLI models are directional, so let $\bar\pi(a,b)=\max\{\pi(a\Rightarrow\neg b),\,\pi(b\Rightarrow\neg a)\}$ be the symmetrised contradiction score. Then
 \begin{equation}
-K(x, M_t) \;=\; 1 - \frac{1}{m}\sum_{j=1}^{m}\max\Big(\max_{\ell\neq j}\pi(c_j\Rightarrow\neg c_\ell),\ \max_{u\in M_t^{\mathrm{rel}}}\pi(c_j\Rightarrow\neg u)\Big) \in [0,1].
+K(x, M_t) \;=\; 1 - \frac{1}{m}\sum_{j=1}^{m}\max\Big(\max_{\ell\neq j}\bar\pi(c_j,c_\ell),\ \max_{u\in M_t^{\mathrm{rel}}}\bar\pi(c_j,u)\Big) \in [0,1],
 \end{equation}
+where a maximum over an empty set is $0$.
 \end{definition}
-$K$ is high when the state's claims neither contradict each other nor contradict what the agent remembers. It operationalises the ``coherence validation'' of the original draft and the persona-consistency notion of \citet{welleck2019dialogue}. Coherence is not truth: a state can be coherent with a mistaken memory. External verifiers (tools, retrieval, process reward models \citep{lightman2024verify}) can therefore be plugged into the Coherence agent when available, and the evaluation protocol measures correctness separately.
+$K$ is high when the state's claims neither contradict each other nor contradict what the agent remembers. It is close to the persona-consistency notion of \citet{welleck2019dialogue}, and it has three known weaknesses. \emph{(i)~It can be gamed:} $K$ is a mean over claims, so adding trivial, uncontroversial sentences raises it, and since \cref{alg:cycle} returns the visited state with the highest $K$, the loop may favour padded or vague states. Reporting the worst claim and the length of the state alongside the mean makes this visible; replacing the mean by the worst claim is an ablation. \emph{(ii)~It is blind for short answers:} with one claim and no retrieved memory, $K=1$ whatever the claim says, and the gate then relies on entropy alone. \emph{(iii)~Coherence is not truth:} a state can be coherent with a mistaken memory. External verifiers (tools, retrieval, process reward models \citep{lightman2024verify}) can therefore be plugged into the Coherence agent when available, and the evaluation protocol measures correctness separately.
 
 \subsection{Profile-weighted cognitive consensus}\label{sec:consensus}
-\emph{Sophia~2.0} described the final answer as a ``weighted average of the contributions'' of agents. Averaging is undefined for texts. We replace it by a ranking-and-fusion operator.
+Texts cannot be averaged, so proposals are combined by ranking and fusion.
 
 \begin{definition}[Consensus operator]
 Each primary agent $i$ has an affinity vector $a_i\in\R^d$ describing which profile traits favour it (e.g.\ the Affective agent has high affinity to \emph{empathy}). Given proposals $p_i$ with quality scores $q_i=K(p_i,M_t)\cdot \mathrm{conf}(p_i)$, define weights and scores
@@ -301,14 +315,14 @@ w_i(\theta) = \frac{\exp(\beta\, a_i^{\top}\theta)}{\sum_{j}\exp(\beta\, a_j^{\t
 \end{equation}
 and let $\mathcal{C}_\theta(\{p_i\}) = \textsc{Fuse}\big(\mathrm{top}_m\{p_i\}_{s}\big)$, where $\textsc{Fuse}$ is performed by the Synthesis agent, instructed to preserve the content of higher-scored proposals and to resolve conflicts explicitly.
 \end{definition}
-The temperature $\beta\ge0$ interpolates between ignoring the profile ($\beta=0$, uniform weights) and letting it dominate. The definition keeps the spirit of the original proposal---the profile modulates which perspectives prevail---while being implementable and ablatable.
+The temperature $\beta\ge0$ interpolates between ignoring the profile ($\beta=0$, uniform weights) and letting it dominate. The term $\mathrm{conf}(p_i)$ is the confidence the agent itself reports. This is a self-report, and \cref{sec:tech} argues against treating self-reports as evidence; it is used here only to order proposals, never in the gate or the stopping rule, and setting $\mathrm{conf}\equiv1$ is an ablation.
 
 \subsection{Bounded profile dynamics}\label{sec:profile}
-In \emph{Sophia~2.0}, traits were updated additively (e.g.\ \texttt{empathy += emotional\_weight}), which is unbounded: repeated interactions drive traits beyond any scale. We use a saturating update with relaxation towards a baseline $\bar\theta\in[0,1]^d$ (the designer-chosen default personality):
+The profile $\theta$ describes the \emph{agent's} style---how much each perspective weighs in its answers---and not the user; facts about the user belong in memory. It adapts through a bounded update with relaxation towards a baseline $\bar\theta\in[0,1]^d$ (the designer-chosen default personality):
 \begin{equation}\label{eq:profile}
 \theta_{t+1} \;=\; \theta_t + \eta\,(u_t-\theta_t) + \gamma\,(\bar\theta-\theta_t),
 \end{equation}
-where $u_t\in[0,1]^d$ is the trait evidence extracted from interaction $t$ (e.g.\ by the Affective and Learning agents), $\eta\in[0,1]$ is a learning rate and $\gamma\in[0,1]$ a decay rate with $\eta+\gamma\le 1$.
+where $u_{t,j}\in[0,1]$ is the Learning agent's rating of how strongly interaction $t$ called for trait $j$ (with $u_{t,j}=\theta_{t,j}$ when there is no evidence), explicit user feedback taking precedence, $\eta\in[0,1]$ is a learning rate and $\gamma\in[0,1]$ a decay rate with $\eta+\gamma\le 1$.
 
 \begin{proposition}[Boundedness and stationarity]\label{prop:bounded}
 If $\theta_0\in[0,1]^d$, then $\theta_t\in[0,1]^d$ for all $t$. If moreover $u_t\equiv u$ is constant and $\eta+\gamma>0$, then $\theta_t \to \theta^\infty = \frac{\eta u + \gamma\bar\theta}{\eta+\gamma}$ geometrically with rate $1-\eta-\gamma$.
@@ -316,7 +330,7 @@ If $\theta_0\in[0,1]^d$, then $\theta_t\in[0,1]^d$ for all $t$. If moreover $u_t
 \begin{proof}
 Rewrite \eqref{eq:profile} as $\theta_{t+1}=(1-\eta-\gamma)\theta_t+\eta u_t+\gamma\bar\theta$. The three coefficients are non-negative and sum to one, so $\theta_{t+1}$ is a convex combination of points of the convex set $[0,1]^d$ and lies in it; induction gives the first claim. For constant $u$, $\theta_{t+1}-\theta^\infty=(1-\eta-\gamma)(\theta_t-\theta^\infty)$, hence $\|\theta_t-\theta^\infty\|=(1-\eta-\gamma)^t\|\theta_0-\theta^\infty\|\to 0$.
 \end{proof}
-The decay term makes adaptation \emph{reversible} (P4): if a user stops providing evidence for a trait, the profile drifts back towards $\bar\theta$. Per-trait rates and rate limits can be added without affecting the argument.
+The result is elementary; its purpose is to rule out the runaway traits that purely additive updates produce. How reliably $u_t$ can be rated is an open empirical question, and the reference implementation provides the update but does not yet compute $u_t$. The decay term makes adaptation \emph{reversible} (P4): if a user stops providing evidence for a trait, the profile drifts back towards $\bar\theta$. Per-trait rates and rate limits can be added without affecting the argument.
 
 \subsection{Memory dynamics}\label{sec:memory}
 A long-term memory item is $m=(\text{content}, \text{type}, \text{affect}, \rho, \tau, e)$ with priority $\rho\ge0$, creation time $\tau$ and embedding $e$. Following \citet{park2023generative}, retrieval scores combine relevance, recency and importance:
@@ -326,27 +340,36 @@ A long-term memory item is $m=(\text{content}, \text{type}, \text{affect}, \rho,
 Reflective memory $Q$ stores tuples $(\text{trigger}, \text{critique}, \Delta\kappa, k, \text{cost})$, where $\Delta\kappa$ is the coherence gain achieved by a refinement and $k$ the number of iterations. $Q$ supports a simple form of meta-level learning: if refinements triggered by a given kind of critique systematically yield $\Delta\kappa\approx 0$ at high cost, the orchestrator can lower the budget for that context---a data-driven approximation of the value-of-computation criterion of \citet{russell1991principles}. Consolidation (summarising episodic items into semantic ones) and forgetting (priority decay, user-requested deletion) are duties of the Learning agent and are essential for privacy (\cref{sec:ethics}).
 
 \subsection{Convergence of recursive refinement}\label{sec:convergence}
-The original draft asserted that ``iterative recursive applications produce contextual cognitive convergence'', with $\lim_{n\to\infty}K(C_n)=1$. Such a claim cannot hold unconditionally: LLM-based refinement is stochastic and can oscillate, degrade correct answers \citep{huang2024cannot} or stagnate \citep{liang2024divergent}. We state instead a conditional result and an empirical diagnostic.
+Refinement need not converge, let alone to a coherent state: LLM-based refinement is stochastic and can oscillate, degrade correct answers \citep{huang2024cannot} or stagnate \citep{liang2024divergent}. We first state what would follow in an idealised deterministic case, then what survives when $\Phi$ is stochastic, and finally define a diagnostic that can be logged.
 
-\begin{proposition}[Conditional convergence]\label{prop:convergence}
-Suppose $(\mathcal{X}',d)$ is a complete metric space with $\mathcal{X}'\subseteq\mathcal{X}$ closed under $\Phi(\cdot;M)$, and $\Phi$ is a contraction: $d(\Phi(x),\Phi(y))\le L\,d(x,y)$ for some $L<1$. Then $\Phi$ has a unique fixed point $P^\ast$, the iterates $P^{(k)}$ converge to it from any $P^{(0)}\in\mathcal{X}'$, and
+\begin{proposition}[Deterministic, idealised case]\label{prop:convergence}
+Suppose $\Phi(\cdot;M)$ is a deterministic function (e.g.\ greedy decoding), $(\mathcal{X}',d)$ is a complete metric space with $\mathcal{X}'\subseteq\mathcal{X}$ closed under $\Phi$, and $\Phi$ is a contraction: $d(\Phi(x),\Phi(y))\le L\,d(x,y)$ for some $L<1$. Then $\Phi$ has a unique fixed point $P^\ast$, the iterates $P^{(k)}$ converge to it from any $P^{(0)}\in\mathcal{X}'$, and
 \begin{equation}
-d(P^{(k)},P^\ast)\le \frac{L^k}{1-L}\,d(P^{(1)},P^{(0)}),\qquad
 d(P^{(k+1)},P^\ast)\le \frac{L}{1-L}\,d(P^{(k)},P^{(k+1)}).
 \end{equation}
-In particular, the stopping rule $d(P^{(k)},P^{(k+1)})<\varepsilon$ of \cref{alg:cycle} guarantees $d(P^{(k+1)},P^\ast)<\varepsilon L/(1-L)$.
 \end{proposition}
 \begin{proof}
-Banach's fixed-point theorem \citep{banach1922operations} gives existence, uniqueness, convergence and the a-priori bound. For the a-posteriori bound, $d(P^{(k+1)},P^\ast)\le d(P^{(k+1)},P^{(k+2)})+d(P^{(k+2)},P^\ast)\le L\,d(P^{(k)},P^{(k+1)})+L\,d(P^{(k+1)},P^\ast)$; rearranging gives the claim.
+Existence, uniqueness and convergence are Banach's fixed-point theorem \citep{banach1922operations}. For the bound, $d(P^{(k+1)},P^\ast)\le d(P^{(k+1)},P^{(k+2)})+d(P^{(k+2)},P^\ast)\le L\,d(P^{(k)},P^{(k+1)})+L\,d(P^{(k+1)},P^\ast)$; rearranging gives the claim.
 \end{proof}
 
-\begin{remark}[What the proposition does and does not say]
-The contraction assumption is an idealisation; nothing guarantees that a prompted LLM implements a contraction, and in practice states live in a finite but huge discrete space. The proposition plays the same role as fixed-point analyses of Deep Equilibrium Models \citep{bai2019deep}: it identifies the property that \emph{makes} refinement well-behaved and motivates a measurable diagnostic. Convergence to a fixed point is convergence to \emph{stability}, not to truth; the original claim $K\to 1$ conflated the two.
+\begin{remark}[Stochastic refinement]\label{rem:stochastic}
+With sampling, one refinement step is $P^{(k+1)}=\Phi(P^{(k)},\xi_k;M)$ with random $\xi_k$: the trajectory is a Markov chain, not the orbit of a function, and \cref{prop:convergence} does not apply. The closest analogue assumes independent, identically distributed $\xi_k$ and contraction \emph{on average}; under suitable moment conditions the \emph{distribution} of $P^{(k)}$ then converges to a unique stationary distribution \citep{diaconis1999iterated}. Individual trajectories keep fluctuating, so $\delta_k$ need not tend to zero, and stopping at $\delta_k<\varepsilon$ is a heuristic without an error guarantee.
 \end{remark}
 
-\paragraph{Empirical contraction ratio.} For an observed trajectory, define $\hat\rho_k=\delta_k/\delta_{k-1}$ with $\delta_k=d(P^{(k)},P^{(k+1)})$. Values $\hat\rho_k<1$ indicate locally contractive behaviour; $\hat\rho_k\ge1$ indicates oscillation or divergence, in which case \cref{alg:cycle} stops and returns the visited state with the highest coherence. The distribution of $\hat\rho$ across tasks, prompts and models is itself an object of study (\cref{sec:evaluation}), and its median is a natural summary of how ``refinable'' a task is for a given model. This replaces the original convergence conditions (decreasing ambiguity, monotonically growing coherence, diminishing refinements, $|R(n{+}1)-R(n)|<\varepsilon$) with quantities that can be logged.
+\begin{remark}[Scope]
+Nothing guarantees that a prompted LLM is contractive in either sense, and the practical distance is only approximately a metric (\cref{sec:divergence}). The analysis motivates a diagnostic, in the spirit of fixed-point analyses of Deep Equilibrium Models \citep{bai2019deep}; it does not certify the algorithm. Moreover, a fixed point is a \emph{stable} state, not a true or even a coherent one.
+\end{remark}
 
-\paragraph{When to refine at all.} Refinement has a cost. Following \citet{snell2025scaling}, test-time compute should be allocated according to estimated difficulty. \Sophia{} uses a pre-refinement gate: refinement is entered only if an uncertainty signal---semantic entropy over a few samples \citep{kuhn2023semantic}, low $K(P^{(0)},M_t)$, or disagreement among primary agents---exceeds a threshold. This gate is the main mechanism through which \Sophia{} avoids the documented failure mode of intrinsic self-correction on already-correct answers \citep{huang2024cannot}.
+\paragraph{Empirical contraction ratio.} For an observed trajectory, define $\hat\rho_k=\delta_k/\delta_{k-1}$ with $\delta_k=d(P^{(k)},P^{(k+1)})$. In the setting of \cref{prop:convergence}, $\hat\rho_k\le L$ for every $k$, so the largest observed ratio is a \emph{lower} bound on $L$: a value $\hat\rho_k\ge1$ refutes contraction, whereas values below one are compatible with it but do not establish it. \Cref{alg:cycle} uses $\hat\rho_k\ge1$ as a stopping signal and returns the visited state with the highest coherence. Because a ratio of two noisy distances is itself noisy, the number of consecutive violations required before stopping (one in \cref{alg:cycle}) is an ablation in \cref{sec:evaluation}. The distribution of $\hat\rho$ across tasks, prompts and models is an object of study in its own right.
+
+\subsection{The gate: when to refine, and when to ask}\label{sec:gate}
+Refinement has a cost, and test-time compute should be allocated according to estimated difficulty \citep{snell2025scaling}. Before any refinement, \Sophia{} computes the normalised semantic entropy $H\in[0,1]$ of the primary agents' answers, that is, the entropy over their meaning clusters \citep{kuhn2023semantic}, and the coherence $\kappa_0=K(P^{(0)},M_t)$. It then takes one of three actions:
+\begin{itemize}[leftmargin=*,itemsep=2pt]
+  \item \textbf{Clarify} if $H\ge h_c$: the agents reached mutually incompatible answers, so \Sophia{} asks the user instead of guessing. This follows selective clarification for ambiguous questions \citep{kuhn2022clam}.
+  \item \textbf{Accept} if $H<h$ and $\kappa_0\ge\tau$.
+  \item \textbf{Refine} otherwise.
+\end{itemize}
+The gate is meant to reduce the documented failure mode of intrinsic self-correction on already-correct answers \citep{huang2024cannot}; whether it does is the subject of \cref{h:cost}. High entropy can also reflect ignorance rather than ambiguity, in which case a clarifying question is unhelpful; the protocol therefore scores clarification separately. With three primary agents, $H$ takes only three values and is a coarse signal. The gate is not free: its minimum cost is one call per primary agent plus fusion.
 
 % =====================================================================
 \section{AlmaLang: Declaring Refinement Architectures}\label{sec:almalang}
@@ -355,16 +378,16 @@ The contraction assumption is an idealisation; nothing guarantees that a prompte
 
 \subsection{Grammar}
 \begin{lstlisting}[style=alma, caption={\Alma{} grammar (EBNF, abridged).}, label=lst:grammar]
-program   = "consciousness" IDENT "{" { decl } "}" ;
+program   = "architecture" IDENT "{" { decl } "}" ;
 decl      = layer | memory | profile | cycle ;
 layer     = "layer" IDENT "{" { agentdecl } "}" ;
 agentdecl = "agent" IDENT [ relation ] [ "with" props ] ;
 relation  = "observes" ref | "validates" ref
-          | "merges" ref { "," ref } | "refine" ref ;
+          | "merges" ref { "," ref } ;
 memory    = "memory" IDENT "{" "store" STRING [ "decay" NUMBER ] "}" ;
 profile   = "profile" "{" { "trait" IDENT "=" NUMBER } [ "decay" NUMBER ] "}" ;
 cycle     = "cycle" "{" "reflect" "(" ref ")" "until" cond
-            [ "max" INT ] [ "budget" NUMBER ] "}" ;
+            "max" INT [ "budget" INT "tokens" ] "}" ;
 cond      = metric CMP NUMBER { ( "and" | "or" ) metric CMP NUMBER } ;
 metric    = "coherence" | "delta" | "entropy" | "contraction" ;
 ref       = IDENT [ "." IDENT ] ;
@@ -373,19 +396,19 @@ prop      = IDENT "=" ( NUMBER | STRING ) ;
 \end{lstlisting}
 
 \subsection{Example}
-The program in \cref{lst:sophia} declares the architecture of \cref{fig:architecture}; it is a strict extension of the example in the original \RCR{} draft. (The keyword \texttt{consciousness} is retained from the original draft for continuity; it is a name for the top-level program, not a claim.)
+The program in \cref{lst:sophia} declares the architecture of \cref{fig:architecture}.
 
 \begin{lstlisting}[style=alma, caption={The \Sophia{} architecture in \Alma{}.}, label=lst:sophia]
-consciousness Sophia {
+architecture Sophia {
   profile { trait empathy = 0.6  trait curiosity = 0.5
-            trait scepticism = 0.4  decay 0.02 }
+            trait rigor = 0.5  decay 0.02 }
   memory working    { store "context" }
   memory longterm   { store "episodic+semantic" decay 0.01 }
   memory reflective { store "refinement-outcomes" }
 
   layer primary {
     agent Perception
-    agent Logic      with temperature = 0.2
+    agent Logic      with temperature = 0.2, weight = "rigor"
     agent Affect     with weight = "empathy"
     agent Intuition  with temperature = 1.0, weight = "curiosity"
   }
@@ -397,13 +420,13 @@ consciousness Sophia {
   cycle {
     reflect(primary.output)
       until delta < 0.05 and coherence >= 0.9
-      max 4 budget 6000      // tokens
+      max 4 budget 6000 tokens
   }
 }
 \end{lstlisting}
 
 \subsection{Semantics and compilation}
-A program denotes a typed dataflow graph: agents are nodes; \texttt{observes}, \texttt{validates}, \texttt{merges} and \texttt{refine} are typed edges; \texttt{cycle} introduces a guarded back-edge whose guard is the stopping condition of \cref{alg:cycle}, with \texttt{max} and \texttt{budget} as hard limits. Profile traits referenced in \texttt{weight} properties become the affinity vectors $a_i$ of \cref{sec:consensus}. Static checks include: every referenced agent or memory exists; each \texttt{cycle} block introduces exactly one guarded back-edge; and every guard is bounded by \texttt{max}, so that all programs terminate. Two compilation targets are natural: (i) a state graph in LangGraph \citep{langgraph}, where the guarded back-edge maps to a conditional edge; and (ii) a DSPy program \citep{khattab2024dspy}, which additionally allows the prompts of each agent to be optimised---for example by reflective prompt evolution \citep{agrawal2026gepa}. A parser can be generated directly from \cref{lst:grammar} with a standard toolkit such as Lark \citep{lark}, and agent proposals and states can be typed with schema-validation libraries such as Pydantic \citep{pydantic}.
+A program denotes a typed dataflow graph: agents are nodes; \texttt{observes}, \texttt{validates} and \texttt{merges} are typed edges; \texttt{cycle} introduces a guarded back-edge whose guard is the stopping condition of \cref{alg:cycle}, with \texttt{max} (iterations, mandatory) and \texttt{budget} (tokens, optional) as hard limits. Profile traits referenced in \texttt{weight} properties become the affinity vectors $a_i$ of \cref{sec:consensus}. Static checks include: every referenced agent or memory exists; every trait named in a \texttt{weight} property is declared in \texttt{profile}; and each \texttt{cycle} block introduces exactly one guarded back-edge, with no other cycles in the graph. Since \texttt{max} is mandatory, every program performs a bounded number of agent calls. Two compilation targets are natural: (i) a state graph in LangGraph \citep{langgraph}, where the guarded back-edge maps to a conditional edge; and (ii) a DSPy program \citep{khattab2024dspy}, which additionally allows the prompts of each agent to be optimised---for example by reflective prompt evolution \citep{agrawal2026gepa}. A parser can be generated directly from \cref{lst:grammar} with a standard toolkit such as Lark \citep{lark}, and agent proposals and states can be typed with schema-validation libraries such as Pydantic \citep{pydantic}.
 
 \paragraph{Relation to existing languages.} \Alma{} sits above prompt-level languages (LMQL, SGLang, Guidance \citep{beurerkellner2023prompting,zheng2024sglang,guidance}) and is closer in spirit to agent-oriented languages such as AgentSpeak and Jason \citep{rao1996agentspeak,bordini2007programming}, but its primitives are metacognitive (observe, validate, refine, reflect-until) rather than BDI (belief, desire, intention).
 
@@ -412,12 +435,12 @@ A program denotes a typed dataflow graph: agents are nodes; \texttt{observes}, \
 
 \emph{This section is a qualitative illustration of how the components interact. It is not an experiment and reports no measurements.}
 
-A returning user writes: \emph{``I'm feeling lost.''} Retrieval brings up earlier episodes in which the user discussed career uncertainty and a search for meaning. The \emph{Perception} agent tags the utterance as a self-report with little informational content; \emph{Affective} appraises sadness or disorientation with moderate confidence; \emph{Logical} notes that ``lost'' is ambiguous (emotional, practical or literal); \emph{Intuition} proposes linking to the earlier theme of meaning. With a profile high in empathy, consensus ranks the affective and intuitive proposals first but, because the Logical agent flagged an ambiguity, the fused state $P^{(0)}$ contains an explicit open question. The pre-refinement gate fires because the primary agents disagree on the interpretation. \emph{Reflection} observes that $P^{(0)}$ asserts a connection to past conversations that the user has not confirmed; \emph{Coherence} finds no contradiction with memory but little support for that assertion; \emph{Synthesis} revises the state to acknowledge the feeling, mention the earlier theme tentatively and ask an open question. The next refinement changes little ($\delta$ small), so the loop stops. The Dialogue agent produces a short, empathetic reply with a clarifying question. The Learning agent stores the episode, records in reflective memory that a tentative-link refinement was triggered by an ambiguity flag, and moves the empathy trait slightly towards the observed evidence under \eqref{eq:profile}. A safety policy (\cref{sec:ethics}) additionally screens for crisis indicators and, if present, overrides the cycle with an escalation response.
+A returning user writes: \emph{``I'm feeling lost.''} Retrieval brings up earlier episodes in which the user discussed career uncertainty and a search for meaning. The \emph{Perception} agent tags the utterance as a self-report with little informational content; \emph{Affective} appraises sadness or disorientation with moderate confidence; \emph{Logical} notes that ``lost'' is ambiguous (emotional, practical or literal); \emph{Intuition} proposes linking to the earlier theme of meaning. With a profile high in empathy, consensus ranks the affective and intuitive proposals first but, because the Logical agent flagged an ambiguity, the fused state $P^{(0)}$ contains an explicit open question. Affective and Intuition agree on an emotional reading while Logical does not, so the entropy lies between $h$ and $h_c$ and the gate selects \emph{refine}; had all three readings been incompatible, it would have asked for clarification at once. \emph{Reflection} observes that $P^{(0)}$ asserts a connection to past conversations that the user has not confirmed; \emph{Coherence} finds no contradiction with memory but little support for that assertion; \emph{Synthesis} revises the state to acknowledge the feeling, mention the earlier theme tentatively and ask an open question. The next refinement changes little ($\delta$ small), so the loop stops. The Dialogue agent produces a short, empathetic reply with a clarifying question. The Learning agent stores the episode, records in reflective memory that a tentative-link refinement was triggered by an ambiguity flag, rates how strongly the exchange called for empathy, and moves the agent's empathy trait slightly towards that rating under \eqref{eq:profile}. A safety policy (\cref{sec:ethics}) additionally screens for crisis indicators and, if present, overrides the cycle with an escalation response.
 
 % =====================================================================
 \section{Enabling Technologies (2024--2026) and Roadmap}\label{sec:tech}
 
-The earlier drafts were written before a series of developments that make \Sophia{} substantially easier to build and to evaluate. \Cref{tab:tech} maps each component to current technology; we then discuss the most consequential changes.
+Recent developments make \Sophia{} substantially easier to build and to evaluate. \Cref{tab:tech} maps each component to current technology; we then discuss the most consequential changes.
 
 \begin{table}[t]
 \centering
@@ -449,15 +472,39 @@ Evaluation and tracing & Inspect \citep{inspect2024}; LoCoMo and LongMemEval \ci
 
 \paragraph{Verification has become a component.} Process reward models \citep{lightman2024verify} and tool-grounded critique \citep{gou2024critic} provide the \emph{external} feedback that the self-correction literature identifies as necessary \citep{kamoi2024when}. In \Sophia{}, they plug into the Coherence agent; where no verifier exists (e.g.\ open-ended conversation), the protocol treats gains from refinement as an empirical question rather than an assumption.
 
-\paragraph{Memory is now an off-the-shelf layer.} Mem0, Zep, A-MEM and HippoRAG \citep{chhikara2025mem0,rasmussen2025zep,xu2025amem,gutierrez2024hipporag} implement extraction, consolidation, temporal reasoning and graph-based retrieval that the original drafts had to assume. Zep's bi-temporal graph is a natural substrate for $L$; A-MEM's evolving note links are close to the consolidation performed by the Learning agent; reflective memory $Q$ remains specific to \Sophia{} and is a small, structured log.
+\paragraph{Memory is now an off-the-shelf layer.} Mem0, Zep, A-MEM and HippoRAG \citep{chhikara2025mem0,rasmussen2025zep,xu2025amem,gutierrez2024hipporag} implement extraction, consolidation, temporal reasoning and graph-based retrieval. Zep's bi-temporal graph is a natural substrate for $L$; A-MEM's evolving note links are close to the consolidation performed by the Learning agent; reflective memory $Q$ remains specific to \Sophia{} and is a small, structured log.
 
 \paragraph{Interoperability protocols make the agent society distributable.} MCP standardises how agents access tools and data \citep{anthropic2024mcp}; A2A standardises messaging among agents \citep{a2a2025}. Each \Sophia{} agent can be exposed as an A2A service and each memory as an MCP server, which makes heterogeneous implementations (different models per agent, local and hosted) straightforward and allows \Alma{} programs to be compiled onto a network of services.
 
 \paragraph{Personality can be measured and, in open models, steered.} Psychometric frameworks for LLM personality \citep{serapiogarcia2023personality,jiang2023personality} provide instruments to check that the profile $\theta$ changes behaviour as intended. Persona vectors \citep{chen2025persona} suggest a mechanistic implementation: for open-weight models, the trait vector $\theta$ could be mapped to steering coefficients along trait directions, turning the profile into a control signal at the level of activations rather than only of prompts. To our knowledge this combination has not been explored, and we highlight it as a research direction.
 
-\paragraph{Introspection is an empirical question.} Recent work finds limited, context-dependent introspective abilities in LLMs \citep{binder2025looking,lindsey2025introspective}, while reasoning traces can be unfaithful \citep{chen2025reasoning}. \Sophia{} therefore does not rely on an agent's self-report as evidence about its own computation: monitoring signals are computed externally ($d$, $K$, entropy, verifiers), and self-reports are treated as additional, fallible proposals.
+\paragraph{Introspection is an empirical question.} Recent work finds limited, context-dependent introspective abilities in LLMs \citep{binder2025looking,lindsey2025introspective}, while reasoning traces can be unfaithful \citep{chen2025reasoning}. \Sophia{} therefore does not rely on an agent's self-report as evidence about its own computation: the gate and the stopping rule use only external signals ($d$, $K$, entropy, verifiers). The one exception is the ranking of proposals, where self-reported confidence enters as a fallible factor (\cref{sec:consensus}).
 
 \paragraph{Evaluation infrastructure has matured.} Open harnesses such as Inspect \citep{inspect2024}, long-term memory benchmarks \citep{maharana2024locomo,wu2025longmemeval} and documented biases of LLM judges \citep{wang2024fair} make the protocol of \cref{sec:evaluation} feasible for a small team.
+
+\subsection{Reference implementation}\label{sec:refimpl}
+A reference implementation, \texttt{rcr} v0.1 (Python, MIT licence), is available at \url{https://github.com/999luan/sophiarcr}. \Cref{tab:impl} states which parts of this paper it covers. It has been tested only with simulated models.
+
+\begin{table}[ht]
+\centering
+\small
+\caption{Coverage of the paper by the reference implementation.}
+\label{tab:impl}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{5cm}p{2.5cm}>{\raggedright\arraybackslash}X@{}}
+\toprule
+Component & Module & Status in v0.1 \\
+\midrule
+Distance, coherence, entropy (\cref{sec:divergence}) & \texttt{coherence.py} & Implemented; claims are sentences; needs an NLI model for meaningful scores \\
+Consensus (\cref{sec:consensus}) & \texttt{sophia.py} & Implemented with logical, affective and intuitive agents; no Perception agent \\
+Profile (\cref{sec:profile}) & \texttt{sophia.py} & Update rule implemented; evidence $u_t$ not computed \\
+Gate (\cref{sec:gate}) & \texttt{gate.py} & Implemented; thresholds not calibrated \\
+Refinement loop (\cref{alg:cycle}) & \texttt{loop.py} & Implemented, with all four stopping conditions \\
+Memory (\cref{sec:memory}) & --- & Not implemented; memory items are passed in by the caller \\
+Dialogue and Learning agents & --- & Not implemented \\
+\Alma{} (\cref{sec:almalang}) & --- & Not implemented \\
+\bottomrule
+\end{tabularx}
+\end{table}
 
 \subsection{Staged implementation roadmap}
 \begin{enumerate}[label=\textbf{Stage \arabic*.},leftmargin=*,itemsep=3pt]
@@ -468,7 +515,7 @@ Evaluation and tracing & Inspect \citep{inspect2024}; LoCoMo and LongMemEval \ci
   \item \textbf{\Alma{} compiler.} Parser, static checks and compilation to LangGraph; reproduce Stages 1--4 from \Alma{} programs.
   \item \textbf{Distribution and optimisation.} Expose agents via A2A and memories via MCP; optimise agent prompts with GEPA or DSPy; explore persona-vector steering for open models.
 \end{enumerate}
-Each stage is independently publishable as an empirical paper and corresponds to one or more hypotheses of \cref{sec:evaluation}.
+The reference implementation covers the mechanisms of Stages~1 and~2 except external verifiers, and part of Stage~4; the empirical deliverables of every stage are still open.
 
 % =====================================================================
 \section{Applications and Research Directions}\label{sec:possibilities}
@@ -480,7 +527,7 @@ Each stage is independently publishable as an empirical paper and corresponds to
   \item \textbf{Research and analysis assistants.} Refinement with tool-grounded verification \citep{gou2024critic} and an auditable record of revisions for literature synthesis or data analysis.
   \item \textbf{Interactive characters.} Non-player characters and simulations with persistent, slowly evolving personalities, extending generative agents \citep{park2023generative}.
   \item \textbf{Decision support.} Structured surfacing of conflicting considerations from different primary agents before synthesis, with uncertainty made explicit.
-  \item \textbf{Companionship and well-being (with strong caveats).} The original motivation of \emph{Sophia~2.0}. Given documented risks of emotional dependence \citep{laestadius2024too,skjuve2021chatbot}, we regard this domain as appropriate only with the safeguards of \cref{sec:ethics} and never as a substitute for professional care.
+  \item \textbf{Companionship and well-being (with strong caveats).} Given documented risks of emotional dependence \citep{laestadius2024too,skjuve2021chatbot}, we regard this domain as appropriate only with the safeguards of \cref{sec:ethics} and never as a substitute for professional care.
 \end{itemize}
 
 \subsection{Open research questions}
@@ -509,28 +556,28 @@ Over long multi-session interactions, \Sophia{} with memory and the Coherence ag
 With the profile enabled, responses are rated as better aligned with the user's affective state, without loss of factual quality.
 \end{hypothesis}
 \begin{hypothesis}[Cost and refinability]\label{h:cost}
-Gains from refinement are concentrated on inputs where the pre-refinement gate fires and where the empirical contraction ratio is below one; on other inputs refinement yields no gain and should be skipped.
+Gains from refinement are concentrated on inputs where the gate selects refinement; on inputs it accepts, forced refinement yields no gain.
 \end{hypothesis}
 
 \subsection{Datasets and tasks}
 \begin{itemize}[leftmargin=*,itemsep=2pt]
-  \item \textbf{H1:} AmbigQA \citep{min2020ambigqa} (ambiguous open-domain questions) and WiC \citep{pilehvar2019wic} (context-dependent word senses).
+  \item \textbf{H1:} AmbigQA \citep{min2020ambigqa} and ASQA \citep{stelmakh2022asqa} (ambiguous open-domain questions). A clarifying question is not an answer, so it is scored in two ways: with a simulated user who replies with the intended interpretation, and as a separate decision (was the question in fact ambiguous?).
   \item \textbf{H2:} LoCoMo \citep{maharana2024locomo} and LongMemEval \citep{wu2025longmemeval} for long-term memory; persona contradiction rates measured with Dialogue NLI \citep{welleck2019dialogue}.
-  \item \textbf{H3:} EmpatheticDialogues \citep{rashkin2019empathetic}, with human ratings and calibrated LLM judges.
-  \item \textbf{H4:} all of the above, stratified by gate activation and by $\hat\rho$.
+  \item \textbf{H3:} EmpatheticDialogues \citep{rashkin2019empathetic}, with human ratings and calibrated LLM judges. These are short, single-session dialogues, so they test a \emph{fixed} profile; adaptation over sessions needs multi-session data and is outside H3.
+  \item \textbf{H4:} the question-answering sets above, with refinement \emph{forced} on every item so that the items the gate would have accepted can be compared. Analyses by $\hat\rho$ are exploratory, because $\hat\rho$ exists only after at least two refinement steps.
 \end{itemize}
 
 \subsection{Baselines and compute matching}
-(B1) a single call to the same backbone; (B2) chain-of-thought \citep{wei2022chain}; (B3) self-consistency with majority vote \citep{wang2023selfconsistency}; (B4) Self-Refine \citep{madaan2023selfrefine}; (B5) Reflexion where applicable \citep{shinn2023reflexion}; (B6) multi-agent debate \citep{du2024debate}; (B7) a reasoning model with matched budget \citep{openai2024o1,deepseek2025r1}; (B8) a memory-layer baseline (e.g.\ Mem0 \citep{chhikara2025mem0}) for H2. All comparisons are reported both at equal number of calls and at equal total tokens, because unmatched comparisons inflate the apparent benefit of iterative methods \citep{huang2024cannot,snell2025scaling}.
+(B1) a single call to the same backbone; (B2) chain-of-thought \citep{wei2022chain}; (B3) self-consistency with majority vote \citep{wang2023selfconsistency}; (B4) Self-Refine \citep{madaan2023selfrefine}; (B5) Reflexion where applicable \citep{shinn2023reflexion}; (B6) multi-agent debate \citep{du2024debate}; (B7) a reasoning model with matched budget \citep{openai2024o1,deepseek2025r1}; (B8) a memory-layer baseline (e.g.\ Mem0 \citep{chhikara2025mem0}) for H2; (B9) Adaptive-Consistency \citep{aggarwal2023adaptive}; (B10) Mixture-of-Agents \citep{wang2024moa} with the same backbone. The calls spent by the gate (primary agents and fusion) count towards \Sophia{}'s budget. All comparisons are reported both at equal number of calls and at equal total tokens, because unmatched comparisons inflate the apparent benefit of iterative methods \citep{huang2024cannot,snell2025scaling}.
 
 \subsection{Ablations}
-Removing, one at a time: the metacognitive sublayer; the pre-refinement gate; NLI in $K$ (embeddings only); long-term memory; reflective memory; the profile ($\beta=0$); the decay term ($\gamma=0$). Varying $k_{\max}\in\{1,2,4,8\}$ and $\varepsilon$.
+Removing, one at a time: the metacognitive sublayer; the pre-refinement gate; NLI in $K$ (embeddings only); long-term memory; reflective memory; the profile ($\beta=0$); the decay term ($\gamma=0$); the self-reported confidence ($\mathrm{conf}\equiv1$). Replacing the three primary roles by three samples of one identical prompt, which separates the benefit of an agent society from the benefit of sampling more. Replacing the mean in $K$ by the worst claim. Requiring one or two consecutive ratios $\hat\rho_k\ge1$ before stopping. Varying $k_{\max}\in\{1,2,4,8\}$ and $\varepsilon$.
 
 \subsection{Metrics}
 Accuracy and F1 (H1, H2 question answering); contradiction rate per response (H2); human-rated empathy, appropriateness and factual quality on Likert scales with inter-rater agreement (H3); tokens, latency and number of iterations (H4); distributions of $\delta_k$ and $\hat\rho_k$; coherence gain $\Delta\kappa$; and, for the profile, psychometric trait scores before and after adaptation \citep{serapiogarcia2023personality}.
 
 \subsection{Statistical analysis}
-Paired comparisons on identical items; paired bootstrap confidence intervals \citep{efron1993introduction} and McNemar's test for accuracy; Holm correction for multiple comparisons; effect sizes reported alongside $p$-values, following \citet{dror2018hitchhiker}. LLM judges are run with both orderings of candidates to control position bias \citep{wang2024fair} and validated against a human-rated subset \citep{zheng2023judging}. Analysis code, prompts and the \Alma{} programs used will be released with the results; the hypotheses and analysis plan above should be registered before data collection.
+Paired comparisons on identical items; paired bootstrap confidence intervals \citep{efron1993introduction} and McNemar's test for accuracy; Holm correction for multiple comparisons; effect sizes reported alongside $p$-values, following \citet{dror2018hitchhiker}. LLM judges are run with both orderings of candidates to control position bias \citep{wang2024fair} and validated against a human-rated subset \citep{zheng2023judging}. Analysis code, prompts and the \Alma{} programs used will be released with the results; the hypotheses and analysis plan will be registered (e.g.\ on OSF) before data collection. The thresholds $\tau,h,h_c,\varepsilon$ are calibrated on a development split disjoint from the test items. Sample sizes are set by a power analysis based on a pilot and fixed in the registration.
 
 \subsection{Threats to validity}
 Benchmark contamination of backbone models; sensitivity to prompts (mitigated by reporting several prompt variants and by optimising all systems with the same budget); judge bias; the gap between benchmark dialogues and real users; and the possibility that refinement gains come from extra compute rather than architecture (addressed by compute matching).
@@ -538,7 +585,7 @@ Benchmark contamination of backbone models; sensitivity to prompts (mitigated by
 % =====================================================================
 \section{Metacognition and Consciousness: A Cautious Discussion}\label{sec:consciousness}
 
-The earlier drafts framed \Sophia{} as ``artificial consciousness''. We now consider that framing unjustified and potentially misleading, and address the relationship explicitly instead.
+Architectures of this kind are sometimes described as ``artificial consciousness''. We consider that framing unjustified and potentially misleading, and address the relationship explicitly instead.
 
 \citet{dehaene2017consciousness} distinguish two computational senses of consciousness: \emph{global availability} of information (C1) and \emph{self-monitoring} (C2), and argue that current machines mostly implement neither. Higher-order theories tie consciousness to representations of one's own mental states \citep{rosenthal2005consciousness}; Global Workspace Theory to broadcast of information in a limited-capacity workspace \citep{baars1988cognitive,dehaene2001towards}; recurrent processing theory to feedback loops in sensory cortex \citep{lamme2006towards}; Integrated Information Theory to a system's intrinsic causal structure \citep{tononi2004information,tononi2016integrated}. \citet{butlin2023consciousness} derive from such theories a list of \emph{indicator properties} for assessing AI systems; \citet{chalmers2023could} and \citet{goldstein2024case} discuss whether LLM-based agents might satisfy some of them.
 
@@ -557,13 +604,15 @@ The earlier drafts framed \Sophia{} as ``artificial consciousness''. We now cons
 
 % =====================================================================
 \section{Limitations}\label{sec:limitations}
-This paper presents no empirical results; all performance-related statements are hypotheses. The convergence analysis relies on an idealised contraction assumption. The divergence measure depends on embedding and NLI models whose errors propagate into $d$ and $K$. Coherence is not correctness. The agent decomposition is a design choice, not a claim about human cognitive architecture. Finally, several of the technologies surveyed in \cref{sec:tech} are evolving rapidly, and specific tools may be superseded.
+This paper presents no empirical results; all performance-related statements are hypotheses. The convergence analysis relies on an idealised contraction assumption that does not cover sampled outputs. The distance and coherence measures depend on embedding and NLI models whose errors propagate into $d$ and $K$; $K$ can be inflated by padding and is uninformative for single-claim answers. Coherence is not correctness. The thresholds are uncalibrated, the trait evidence $u_t$ is specified but not implemented, and \Alma{} has no parser. The agent decomposition is a design choice, not a claim about human cognitive architecture. Finally, several of the technologies surveyed in \cref{sec:tech} are evolving rapidly, and specific tools may be superseded.
 
 % =====================================================================
 \section{Conclusion}\label{sec:conclusion}
-We have consolidated two earlier conceptual proposals into a single architecture in which metacognition is an explicit, budgeted and measurable layer acting on typed intermediate states, conditioned on memory and a bounded profile. We replaced informal claims with definitions, two propositions and an empirical diagnostic; specified a language for declaring refinement architectures; mapped the architecture onto the technologies that emerged in 2024--2026; and pre-specified the experiments that could refute it. The next step is the staged implementation of \cref{sec:tech} and the evaluation of \cref{sec:evaluation}.
+We have presented an architecture in which metacognition is an explicit, budgeted and measurable layer acting on typed intermediate states, conditioned on memory and a bounded profile. We gave operational definitions, stated what contraction assumptions do and do not imply, and derived an empirical diagnostic; specified a language for declaring refinement architectures; mapped the architecture onto the technologies that emerged in 2024--2026; and pre-specified the experiments that could refute it. The next step is a pilot of the evaluation in \cref{sec:evaluation} with real models.
 
-\paragraph{Data and code availability.} A reference implementation of the gate, the refinement loop and the evaluation harness (\texttt{rcr}) accompanies this paper. It has been tested only with simulated models; no empirical results are reported here.
+\paragraph{Data and code availability.} A reference implementation of the gate, the refinement loop and the evaluation harness (\texttt{rcr}) is available at \url{https://github.com/999luan/sophiarcr} (\cref{sec:refimpl}). It has been tested only with simulated models; no empirical results are reported here.
+
+\paragraph{Licence.} \textcopyright{} 2026 Luan Carlos da Mata Silva. This text is licensed under \href{https://creativecommons.org/licenses/by/4.0/}{CC BY 4.0}.
 
 \paragraph{Acknowledgements.} The author used AI assistance for literature search, editing and typesetting; all claims, and any errors, are the author's responsibility.
 
@@ -584,10 +633,10 @@ Earlier draft & This paper \\
 Numerical results from an informal case study without method or baseline & Removed; replaced by pre-specified hypotheses H1--H4 and a protocol (\cref{sec:evaluation}); the case kept as a labelled qualitative walkthrough (\cref{sec:walkthrough}) \\
 Final answer as a ``weighted average'' of agents' texts & Profile-weighted ranking and fusion operator (\cref{sec:consensus}) \\
 Unbounded additive trait updates & Saturating update with decay; boundedness proof (\cref{prop:bounded}) \\
-Semantic divergence $D$ undefined & Pseudometric $d$ (angular embedding distance plus claim Jaccard distance) and NLI-based coherence $K$ (\cref{sec:divergence}) \\
-Unconditional convergence $K\to1$ & Conditional convergence (\cref{prop:convergence}), contraction diagnostic, budget and oscillation guard \\
+Semantic divergence $D$ undefined & State distance $d$ (angular embedding distance plus claim Jaccard distance) and NLI-based coherence $K$ (\cref{sec:divergence}) \\
+Unconditional convergence $K\to1$ & Idealised deterministic result (\cref{prop:convergence}), discussion of the stochastic case, contraction diagnostic, budget and oscillation guard \\
 Two disconnected architectures & A single architecture with an explicit mapping of agents to layers (\cref{sec:architecture}) \\
-\Alma{} given by one example & Grammar, semantics and compilation targets (\cref{sec:almalang}) \\
+\Alma{} given by one example & Grammar, informal semantics and proposed compilation targets; keyword \texttt{consciousness} renamed to \texttt{architecture} (\cref{sec:almalang}) \\
 No related work & Background across nine areas plus 2024--2026 developments (\cref{sec:related,sec:tech}) \\
 ``Artificial consciousness'' framing & Metacognition framing with an explicit discussion (\cref{sec:consciousness}) \\
 No ethics discussion & \Cref{sec:ethics} \\

@@ -2,7 +2,8 @@
 
 * ``distance(x, y)``  -- d = lam * angular(e(x), e(y)) + (1 - lam) * Jaccard(cl(x), cl(y)),
   claims identified up to bidirectional entailment.
-* ``coherence(x, M)`` -- K = 1 - mean_j max(contradiction(c_j, other claims or memory)).
+* ``coherence(x, M)`` -- K = 1 - mean_j max(contradiction(c_j, other claims or memory)),
+  with contradiction taken as the maximum over both NLI directions.
 * ``semantic_entropy`` -- entropy over meaning clusters (Kuhn et al., 2023), normalised to [0, 1].
 """
 
@@ -95,6 +96,8 @@ class Semantics:
             groups.append(idx)
         if not pairs:
             return 1.0
-        probs = self.nli.probs(pairs)
-        worst = [max((probs[i].contradiction for i in g), default=0.0) for g in groups]
+        n = len(pairs)
+        probs = self.nli.probs(pairs + [(b, a) for a, b in pairs])  # NLI is directional
+        contra = [max(probs[i].contradiction, probs[n + i].contradiction) for i in range(n)]
+        worst = [max((contra[i] for i in g), default=0.0) for g in groups]
         return 1.0 - sum(worst) / len(worst)

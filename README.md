@@ -45,4 +45,5 @@ cd .. && latexmk -pdf main.tex
 
 ## Licença
 
-O código em `rcr/` usa a licença MIT. A licença dos textos ainda não foi definida.
+- **Código** (`rcr/`): [MIT](rcr/LICENSE).
+- **Textos e figuras** (`paper/` e `notes/`): [CC BY 4.0](LICENSE-TEXTS.md). Você pode usar e adaptar, desde que cite o autor.

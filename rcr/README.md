@@ -22,7 +22,7 @@ can even make correct answers worse (Huang et al., ICLR 2024). `rcr` makes refin
 | **Distance `d`** | How much a refinement step changed the answer: embedding angle + Jaccard distance over claims matched by bidirectional entailment. |
 | **Loop** | Reflect → Synthesise, stopping on convergence (`d < ε` and `K ≥ τ`), on non-contraction (`ρ = d_k / d_{k-1} ≥ 1`), when the critic finds no issues, or at the budget. Returns the most coherent visited state. |
 | **Trace** | JSON record of drafts, scores, gate decision, every step, tokens and time. |
-| **Sophia** | Reference architecture: Logical, Affective and Intuition agents, a bounded user profile that weights them, consensus, gate and loop. |
+| **Sophia** | Reference architecture: Logical, Affective and Intuition agents, a bounded profile of the agent's style that weights them, consensus, gate and loop. |
 
 ## Install
 

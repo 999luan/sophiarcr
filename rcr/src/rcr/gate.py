@@ -1,4 +1,4 @@
-"""Pre-refinement gate (paper, Sec. 4.5 and Algorithm 1, line 4).
+"""Pre-refinement gate (paper, Sec. 4.7 and Algorithm 1).
 
 Decides, before any refinement is spent, whether to
 

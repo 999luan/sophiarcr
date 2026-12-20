@@ -70,6 +70,19 @@ def test_gate_three_outcomes(sem):
 P0 = State("The door is open now.", "The door is not open now.")
 
 
+def test_coherence_is_symmetric_for_a_directional_nli():
+    from rcr.coherence import Semantics
+    from rcr.semantics import HashingEmbedder, NLIProbs
+
+    class OneWayNLI:
+        def probs(self, pairs):
+            return [NLIProbs(0.0, 0.0, 1.0) if a < b else NLIProbs(0.0, 1.0, 0.0) for a, b in pairs]
+
+    one_way = Semantics(HashingEmbedder(), OneWayNLI())
+    assert one_way.coherence("Alpha is first here. Beta is second here.") == 0.0
+    assert one_way.coherence("Beta is second here.", ["Alpha is first here."]) == 0.0
+
+
 def test_loop_converges_and_improves_coherence(sem):
     fixed = "ANSWER: The door is open now.\nDETAILS: Checked twice today.\nCONFIDENCE: 0.9"
     llm = ScriptedLLM(Reflection=["- contradiction in details", "- tiny wording issue", "NO_ISSUES"],

@@ -1,4 +1,4 @@
-"""Recursive refinement loop (paper, Algorithm 1, lines 6-12, and Sec. 4.5).
+"""Recursive refinement loop (paper, Algorithm 1 and Sec. 4.6).
 
 Each iteration: Reflect (monitor) -> Synthesise (control) -> measure
 delta_k = d(P_k, P_{k+1}) and kappa_{k+1} = K(P_{k+1}, M). Stops when
