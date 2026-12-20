@@ -160,7 +160,9 @@ def parse_detection(raw: str) -> dict:
     error = err.startswith(("yes", "true", "1"))
     if signal is None:
         signal = 1.0 if error else 0.0
-    return {"error": error, "signal": signal, "issue": _field(raw, "ISSUE")}
+    # an unreadable reply counts as "no error"; ``parsed`` keeps that visible in the records
+    return {"error": error, "signal": signal, "issue": _field(raw, "ISSUE"),
+            "parsed": err.startswith(("yes", "no", "true", "false", "1", "0"))}
 
 
 def parse_decision(raw: str) -> dict:
@@ -380,7 +382,7 @@ def _nan(x) -> float:
 
 
 def _fmt(x: float) -> str:
-    return ", " if x != x else f"{x:.3f}"
+    return "n/a" if x != x else f"{x:.3f}"
 
 
 def _fmt_ci(t: tuple[float, float, float]) -> str:
@@ -437,7 +439,7 @@ def build_unconscious_report(records: list[dict], *, b: int = 1000) -> str:
     if paired:
         ys = [r["conditions"]["silent"]["correct"] for r in paired]
         lines.append(f"| silent − lesion (n = {len(paired)}) | "
-                     f"{_fmt_ci(bootstrap_ci(lambda ix: _acc(ys)(ix) - _acc(yl)(ix), len(paired), b=b))} |, |")
+                     f"{_fmt_ci(bootstrap_ci(lambda ix: _acc(ys)(ix) - _acc(yl)(ix), len(paired), b=b))} | n/a |")
 
     y0 = [r["c0"]["correct"] for r in main]
     wrong = [r for r in main if not r["c0"]["correct"]]

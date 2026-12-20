@@ -7,6 +7,7 @@ few lines of code.
 
 from __future__ import annotations
 
+import http.client
 import json
 import os
 import threading
@@ -52,6 +53,9 @@ def _post(url: str, payload: dict, headers: dict[str, str], timeout: float) -> d
         raise LLMError(f"HTTP {e.code} from {url}: {body}") from e
     except urllib.error.URLError as e:
         raise LLMError(f"cannot reach {url}: {e.reason}") from e
+    except (OSError, http.client.HTTPException, ValueError) as e:
+        # read timeouts, dropped connections and truncated JSON are not URLErrors
+        raise LLMError(f"bad response from {url}: {type(e).__name__}: {e}") from e
 
 
 class OllamaLLM:

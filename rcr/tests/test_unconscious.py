@@ -56,7 +56,8 @@ def _items(n=12):
 
 
 def test_parsers_filter_and_audit():
-    assert parse_detection("ERROR: yes\nSIGNAL: 80\nISSUE: x") == {"error": True, "signal": 0.8, "issue": "x"}
+    assert parse_detection("ERROR: yes\nSIGNAL: 80\nISSUE: x") == {"error": True, "signal": 0.8, "issue": "x", "parsed": True}
+    assert not parse_detection("I think it looks fine.")["parsed"]
     assert parse_detection("**ERROR:** no")["signal"] == 0.0
     mem, strat = parse_synthesis("MEMORY:\n- a\n2. b\nSTRATEGY: go slow")
     assert mem == ["a", "b"] and strat == "go slow"

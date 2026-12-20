@@ -101,21 +101,9 @@ O padrão previsto, que caracteriza *influência sem acesso*:
   - Os itens de treino ficam separados dos itens de teste.
   - O que se compara é o inconsciente treinado contra o guiado por instruções.
 
-## Como rodar (fim de semana)
+## Como rodar
 
-```powershell
-ollama pull llama3.2
-rcr exp urun examples/exp_items_sample.jsonl -m ollama:llama3.2 --out u_pilot.jsonl --limit 12
-rcr exp ureport u_pilot.jsonl --out u_pilot.md
-```
-
-Depois do teste de fumaça, rode o piloto com 50 itens ou mais:
-
-```powershell
-rcr exp fetch triviaqa --n 50 --out items.jsonl
-```
-
-Esse comando precisa de `datasets`. Depois rode `urun` sobre `items.jsonl`.
+Passo a passo e critérios de aceitação em [piloto.md](piloto.md).
 
 ## Limitações
 

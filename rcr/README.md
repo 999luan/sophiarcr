@@ -125,7 +125,9 @@ rcr exp urun examples/exp_items_sample.jsonl -m ollama:llama3.2 --out u_pilot.js
 rcr exp ureport u_pilot.jsonl --out u_pilot.md
 ```
 
-Cost: 9 to 13 calls per item. "Conscious" and "unconscious" name functional roles, not inner states.
+Cost: 9 to 13 calls per item. For the feasibility pilot (frozen sample, go/no-go checks fixed in
+advance), use `python pilot/run.py smoke`; the protocol, in Portuguese, is `../notes/piloto.md`.
+"Conscious" and "unconscious" name functional roles, not inner states.
 
 ## Roadmap
 

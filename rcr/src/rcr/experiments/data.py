@@ -11,6 +11,9 @@ import json
 import random
 import re
 import string
+import time
+import urllib.parse
+import urllib.request
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Iterable
@@ -53,12 +56,45 @@ def save_jsonl(items: Iterable[Item], path: str | Path) -> None:
             f.write(json.dumps(asdict(it), ensure_ascii=False) + "\n")
 
 
+class _RowsAPI:
+    """Read single rows of a public dataset over HTTP (standard library only)."""
+
+    URL = "https://datasets-server.huggingface.co/rows"
+
+    def __init__(self, path: str, config: str = "default", *, split: str):
+        self.query = {"dataset": path, "config": config, "split": split}
+        self._len = self._get(0)["num_rows_total"]
+
+    def _get(self, offset: int) -> dict:
+        url = f"{self.URL}?{urllib.parse.urlencode({**self.query, 'offset': offset, 'length': 1})}"
+        for attempt in range(5):
+            try:
+                with urllib.request.urlopen(url, timeout=60) as r:
+                    return json.loads(r.read().decode("utf-8"))
+            except OSError:
+                if attempt == 4:
+                    raise
+                time.sleep(2 ** (attempt + 1))
+        raise AssertionError("unreachable")
+
+    def __len__(self) -> int:
+        return self._len
+
+    def __getitem__(self, i: int) -> dict:
+        return self._get(i)["rows"][0]["row"]
+
+
 def load_hf(name: str, n: int | None = None, seed: int = 0) -> list[Item]:
-    """TriviaQA (closed book), GSM8K or BoolQ through Hugging Face ``datasets`` (optional)."""
+    """TriviaQA (closed book), GSM8K or BoolQ.
+
+    Uses Hugging Face ``datasets`` if installed, else the public rows API (one request
+    per item, so give ``n``). Both index the same rows, so a seed gives the same sample."""
     try:
         from datasets import load_dataset
-    except ImportError as e:  # pragma: no cover - optional dependency
-        raise ImportError("pip install datasets  (or provide a JSONL file)") from e
+    except ImportError:
+        if not n:
+            raise ImportError("pip install datasets to load a whole split, or pass n") from None
+        load_dataset = _RowsAPI
     name = name.lower()
     if name == "triviaqa":
         ds = load_dataset("mandarjoshi/trivia_qa", "rc.nocontext", split="validation")
